@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "guesthouse-api",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "start", "--workspace=apps/api"],
+      "port": 3305
+    },
+    {
+      "name": "guesthouse-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "start", "--workspace=apps/web", "--", "-p", "3300"],
+      "port": 3300
+    }
+  ]
+}

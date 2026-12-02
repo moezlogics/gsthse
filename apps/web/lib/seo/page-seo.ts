@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { INDEX, NOINDEX, ogImage } from "./robots";
 
 /**
  * Per-page metadata, with the admin panel able to override it.
@@ -106,6 +107,7 @@ export async function pageMetadata(
   const cms = cmsSlug ? await cmsOverrides(cmsSlug) : null;
 
   const title = cms?.metaTitle?.trim() || fallback.title;
+  // Absolute: the page's own words, never with the site name.
   const description =
     cms?.metaDescription?.trim() || cms?.excerpt?.trim() || fallback.description;
 
@@ -114,7 +116,7 @@ export async function pageMetadata(
     cms?.keywords && cms.keywords.length > 0 ? cms.keywords : fallback.keywords;
 
   return {
-    title,
+    title: { absolute: title },
     description,
     keywords,
     alternates: { canonical },
@@ -125,14 +127,14 @@ export async function pageMetadata(
       siteName: "GuestHouse.com.pk",
       title,
       description,
+      images: [{ url: ogImage(title), width: 1200, height: 630, alt: title }],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
+      images: [ogImage(title)],
     },
-    robots: fallback.noindex
-      ? { index: false, follow: true }
-      : { index: true, follow: true },
+    robots: fallback.noindex ? NOINDEX : INDEX,
   };
 }

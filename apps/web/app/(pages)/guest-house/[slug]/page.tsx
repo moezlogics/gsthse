@@ -6,6 +6,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { toTitleCase } from '@/lib/utils';
 import { buildGuestHouseSchema } from '@/lib/schema/listing-schema';
 import { archivePath, listingPath } from '@/lib/search';
+import { INDEX, NOINDEX } from '@/lib/seo/robots';
 
 const BASE_URL = (process.env.NEXT_PUBLIC_BASE_URL || 'https://guesthouse.com.pk').replace(/\/$/, '');
 const BRAND = 'GuestHouse.com.pk';
@@ -100,7 +101,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (full.length < 120 && text) full = `${withFacts(factsList)} ${text}`;
   const description = full.length > 160 ? `${full.slice(0, 157).replace(/\s+\S*$/, '')}…` : full;
 
-  const imageUrl = property.mainPhotoUrl || '/og-image.jpg';
+  const imageUrl = property.mainPhotoUrl || `/og?title=${encodeURIComponent(name)}&sub=${encodeURIComponent(place ? `Guest house in ${place}` : 'Guest house')}`;
   const canonical = listingPath(property.slug || slug);
   // An expired listing keeps answering (its URL may be ranked) but leaves the index.
   const expired = property.status === 'expired';
@@ -109,7 +110,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: { absolute: title },
     description,
     alternates: { canonical },
-    robots: expired ? { index: false, follow: true } : { index: true, follow: true },
+    robots: expired ? NOINDEX : INDEX,
     openGraph: {
       title,
       description,

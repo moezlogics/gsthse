@@ -9,6 +9,7 @@ import { serverApi, fetchInitialListings, isNotFoundError } from '@/lib/server-a
 import { toTitleCase } from '@/lib/utils';
 import { archivePath, listingPath } from '@/lib/search';
 import { getSiteSettings } from '@/lib/site-settings.server';
+import { INDEX, NOINDEX, ogImage } from '@/lib/seo/robots';
 
 const BASE_URL = (process.env.NEXT_PUBLIC_BASE_URL || 'https://guesthouse.com.pk').replace(/\/$/, '');
 const BRAND = 'GuestHouse.com.pk';
@@ -148,14 +149,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { r, initial, w } = await load(segments);
   const canonical = archivePath(r.citySlug, r.canonicalAreaSlug);
   const settings = await getSiteSettings();
-  const image = r.cityData?.thumbnail || r.cityData?.image || settings.ogImageUrl || '/og-image.jpg';
+  // A share card with the page's own words; the admin's share image (Settings) wins.
+  const image = settings.ogImageUrl || ogImage(w.h1, w.subheading || 'Nightly rates, photos and direct contact with the owner');
   // An empty city or area page is thin content: keep it out of the index until it has guest houses.
   const indexable = initial.total > 0 || !r.cityData;
   return {
     title: { absolute: w.title },
     description: w.description,
     alternates: { canonical },
-    robots: indexable ? { index: true, follow: true } : { index: false, follow: true },
+    robots: indexable ? INDEX : NOINDEX,
     openGraph: {
       title: w.title,
       description: w.description,
@@ -221,12 +223,30 @@ export default async function GuestHousesArchive({ params }: PageProps) {
         '@id': `${pageUrl}#list`,
         name: w.h1,
         numberOfItems: initial.total,
-        itemListElement: initial.raw.map((p: any, i: number) => ({
-          '@type': 'ListItem',
-          position: i + 1,
-          url: `${BASE_URL}${listingPath(p.slug || p._id)}`,
-          name: p.title,
-        })),
+        // Each guest house on page one, described (photo, price, place) — not just a link.
+        itemListElement: initial.properties.map((p: any, i: number) => {
+          const url = `${BASE_URL}${listingPath(p.slug || p.id)}`;
+          const img = p.image ? (String(p.image).startsWith('http') ? p.image : `${BASE_URL}${p.image}`) : undefined;
+          return {
+            '@type': 'ListItem',
+            position: i + 1,
+            item: {
+              '@type': 'LodgingBusiness',
+              '@id': `${url}#lodging`,
+              url,
+              name: p.name,
+              ...(img ? { image: img } : {}),
+              ...(Number(p.price) > 0 ? { priceRange: `From PKR ${Number(p.price).toLocaleString('en-PK')} per night` } : {}),
+              ...(Number(p.bedrooms) > 0 ? { numberOfRooms: Number(p.bedrooms) } : {}),
+              address: {
+                '@type': 'PostalAddress',
+                ...(p.location ? { streetAddress: p.location } : {}),
+                addressLocality: p.city || w.cityName || undefined,
+                addressCountry: 'PK',
+              },
+            },
+          };
+        }),
       },
     ],
   };

@@ -41,7 +41,7 @@ async function getBlog(slug: string): Promise<Blog> {
 const plain = (html?: string) => String(html ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
 function imageOf(blog: Blog): string {
-  if (!blog.featuredImage) return `${BASE_URL}/og-image.jpg`;
+  if (!blog.featuredImage) return `${BASE_URL}/og?title=${encodeURIComponent(blog.title)}&sub=${encodeURIComponent('Travel guide')}`;
   return blog.featuredImage.startsWith('http') ? blog.featuredImage : `${BASE_URL}${blog.featuredImage.startsWith('/') ? '' : '/'}${blog.featuredImage}`;
 }
 

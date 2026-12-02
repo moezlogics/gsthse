@@ -77,6 +77,7 @@ export class SetupService implements OnApplicationBootstrap {
     await this.job('static-pages-v1', () => this.staticPages());
     await this.job('plans-v3', () => this.plansV3());
     await this.job('plans-v4-profile', () => this.plansProfile());
+    await this.job('static-pages-v2', () => this.staticPagesV2());
   }
 
   /** The profile page as a plan benefit: on for the paid plans, off for Free — only where nobody has set it yet. */
@@ -143,5 +144,33 @@ export class SetupService implements OnApplicationBootstrap {
     void this.revalidate.revalidate({ tags: ['pages', ...created.map((s) => `page:slug:${s}`)], paths: created.map((s) => `/${s}`) });
     return { created };
   }
-}
 
+  /**
+   * The site's own pages, second edition: pages that do not exist yet are
+   * created, and pages nobody has edited since they were created (updatedAt
+   * equals createdAt) get the new wording. A page an admin has changed is
+   * never touched.
+   */
+  private async staticPagesV2() {
+    const created: string[] = [];
+    const refreshed: string[] = [];
+    for (const page of STATIC_PAGES) {
+      const existing: any = await this.pages.findOne({ slug: page.slug }).lean().exec();
+      if (!existing) {
+        await this.pages.create({ ...page, status: 'PUBLISHED' });
+        created.push(page.slug);
+        continue;
+      }
+      const untouched = existing.createdAt && existing.updatedAt && Math.abs(new Date(existing.updatedAt).getTime() - new Date(existing.createdAt).getTime()) < 5_000;
+      if (untouched) {
+        const now = new Date();
+        // Written straight to the collection so createdAt and updatedAt stay equal ("never edited").
+        await this.pages.collection.updateOne({ _id: existing._id }, { $set: { ...page, createdAt: now, updatedAt: now } });
+        refreshed.push(page.slug);
+      }
+    }
+    const slugs = [...created, ...refreshed];
+    void this.revalidate.revalidate({ tags: ['pages', ...slugs.map((s) => `page:slug:${s}`)], paths: slugs.map((s) => `/${s}`) });
+    return { created, refreshed };
+  }
+}

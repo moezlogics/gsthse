@@ -30,6 +30,16 @@ const FAQS = [
       'Most guest houses welcome families — use the “Family friendly” filter to see them. Many also accept married couples on showing CNICs or a Nikahnama; filter by “Couples” or ask the owner before you book. Carry your CNIC (or passport) for check-in.',
   },
   {
+    question: 'How much does a guest house cost per night?',
+    answer:
+      'It depends on the city, the area, the room and the season — every guest house shows its own starting price per night, and each city page shows the lowest rate listed there. Hill stations and the northern areas cost more in the summer holidays; ask the owner about weekly rates for longer stays.',
+  },
+  {
+    question: 'Can foreigners stay in a guest house in Pakistan?',
+    answer:
+      'Yes. Many guest houses welcome foreign guests — look for "Foreigners welcome" in the amenities, and carry your passport and visa for check-in, as guest houses must record guest details.',
+  },
+  {
     question: 'How do I stay safe when booking?',
     answer:
       'Confirm the room, dates and price on call or WhatsApp before you travel, and avoid paying a large advance to an account you cannot verify — pay on arrival where you can. If a listing looks wrong, use “Report this listing” on its page.',

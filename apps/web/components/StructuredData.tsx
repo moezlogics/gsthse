@@ -28,7 +28,9 @@ export default function StructuredData() {
         'url': siteUrlWithSlash,
         'logo': {
           '@type': 'ImageObject',
-          'url': `${siteUrlWithSlash}logo.png`
+          'url': `${siteUrlWithSlash}icon`,
+          'width': 512,
+          'height': 512
         },
         'email': r.email,
         'telephone': phone,
@@ -59,7 +61,7 @@ export default function StructuredData() {
     '@id': `${siteUrlWithSlash}#organization`,
     name: 'GuestHouse.com.pk',
     url: siteUrlWithSlash,
-    logo: `${siteUrlWithSlash}logo.png`,
+    logo: `${siteUrlWithSlash}icon`,
     description: "GuestHouse.com.pk is Pakistan's guest house directory: guest houses in every city with nightly rates, photos, amenities and direct contact to the owner.",
     address: {
       '@type': 'PostalAddress',

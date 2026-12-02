@@ -10,8 +10,13 @@ const STATIC_PAGES = [
   { url: '/packages',       priority: '0.5', changefreq: 'weekly'  },
   { url: '/about',          priority: '0.5', changefreq: 'monthly' },
   { url: '/contact',        priority: '0.4', changefreq: 'monthly' },
+  { url: '/safety-tips',    priority: '0.5', changefreq: 'monthly' },
+  { url: '/listing-policy', priority: '0.3', changefreq: 'yearly'  },
   { url: '/privacy-policy', priority: '0.2', changefreq: 'yearly'  },
   { url: '/terms',          priority: '0.2', changefreq: 'yearly'  },
+  { url: '/cookie-policy',  priority: '0.2', changefreq: 'yearly'  },
+  { url: '/refund-policy',  priority: '0.2', changefreq: 'yearly'  },
+  { url: '/disclaimer',     priority: '0.2', changefreq: 'yearly'  },
 ];
 
 export async function GET() {

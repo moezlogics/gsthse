@@ -12,6 +12,7 @@ import { SiteSettingsProvider } from "@/components/SiteSettingsProvider";
 import PushPrompt from "@/components/push/PushPrompt";
 import { getSiteSettings } from "@/lib/site-settings.server";
 import { isHex, themeStyle } from "@/lib/site-settings";
+import { verificationCodes } from "@/lib/verification";
 
 // GuestHouse.com.pk's own type: Figtree for everything (served through the
 // same --font-geist-sans variable the stylesheet already reads). Variable
@@ -59,7 +60,7 @@ const metadataBase: Metadata = {
     description: "Guest houses in Lahore, Islamabad, Karachi, Murree and across Pakistan. Compare nightly rates, photos and amenities, then call or WhatsApp the owner.",
     images: [
       {
-        url: '/og-image.jpg',
+        url: '/og',
         width: 1200,
         height: 630,
         alt: 'GuestHouse.com.pk — guest houses in Pakistan',
@@ -70,10 +71,16 @@ const metadataBase: Metadata = {
     card: 'summary_large_image',
     title: 'GuestHouse.com.pk — Guest Houses in Pakistan',
     description: 'Guest houses across Pakistan: nightly rates, photos and direct contact with the owner.',
-    images: ['/og-image.jpg'],
+    images: ['/og'],
   },
-  // No site-wide robots here: indexable is the default, and a root value was
-  // also printed on 404 pages next to Next's own "noindex".
+  applicationName: 'GuestHouse.com.pk',
+  category: 'travel',
+  referrer: 'origin-when-cross-origin',
+  manifest: '/manifest.webmanifest',
+  appleWebApp: { capable: true, title: 'GuestHouse', statusBarStyle: 'default' },
+  // Large image previews and full snippets in Google. (Pages that must stay
+  // out of the index set their own robots; 404s get Next's "noindex".)
+  robots: { googleBot: { 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 } },
 };
 
 /*
@@ -104,7 +111,15 @@ export async function generateMetadata(): Promise<Metadata> {
     meta.creator = s.siteName;
     meta.publisher = s.siteName;
   }
-  if (s.googleVerification) meta.verification = { google: s.googleVerification };
+  // Search Console / Bing codes, cleaned of whatever was pasted around them (lib/verification.ts).
+  const google = verificationCodes(s.googleVerification);
+  const bing = verificationCodes(s.bingVerification);
+  if (google.length || bing.length) {
+    meta.verification = {
+      ...(google.length ? { google: google.length === 1 ? google[0] : google } : {}),
+      ...(bing.length ? { other: { 'msvalidate.01': bing } } : {}),
+    };
+  }
   /*
    * The favicon from Settings → Appearance, and only that one: the built-in
    * favicon.ico now lives in public/ (still served at /favicon.ico) instead
@@ -122,7 +137,7 @@ export async function generateMetadata(): Promise<Metadata> {
       apple: [{ url: png, sizes: '192x192' }],
     };
   } else {
-    meta.icons = { icon: '/favicon.ico', shortcut: '/favicon.ico', apple: '/apple-touch-icon.png' };
+    meta.icons = { icon: [{ url: '/icon', type: 'image/png', sizes: '512x512' }], shortcut: '/icon', apple: [{ url: '/apple-icon', sizes: '180x180' }] };
   }
   return meta;
 }

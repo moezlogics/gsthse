@@ -15,8 +15,18 @@ const EXPLORE = [
   { name: 'All Guest Houses', href: '/guest-houses' },
   { name: 'Plans for Owners', href: '/packages' },
   { name: 'Travel Guides', href: '/blog' },
+  { name: 'Booking Safely', href: '/safety-tips' },
   { name: 'About Us', href: '/about' },
   { name: 'Contact Us', href: '/contact' },
+];
+
+const LEGAL = [
+  { name: 'Privacy', href: '/privacy-policy' },
+  { name: 'Terms', href: '/terms' },
+  { name: 'Cookies', href: '/cookie-policy' },
+  { name: 'Listing policy', href: '/listing-policy' },
+  { name: 'Refunds', href: '/refund-policy' },
+  { name: 'Disclaimer', href: '/disclaimer' },
 ];
 
 /** The busiest cities' guest house pages — internal links on every page. */
@@ -152,9 +162,10 @@ const Footer = async () => {
 
         <div className="flex flex-col gap-1 border-t border-white/10 py-4 text-[12.5px] text-white/50 sm:flex-row sm:items-center sm:justify-between">
           <p>{settings.copyrightText ? settings.copyrightText.replace('{year}', String(year)) : `© ${year} ${r.siteName}. All rights reserved.`}</p>
-          <nav aria-label="Legal" className="flex gap-4">
-            <Link href="/privacy-policy" className="hover:text-white">Privacy</Link>
-            <Link href="/terms" className="hover:text-white">Terms</Link>
+          <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-1">
+            {LEGAL.map((l) => (
+              <Link key={l.href} href={l.href} className="hover:text-white">{l.name}</Link>
+            ))}
           </nav>
         </div>
       </div>

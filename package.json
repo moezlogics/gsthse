@@ -13,7 +13,8 @@
     "seed:local": "node scripts/seed-local.js",
     "db:export": "node scripts/db/export-local.js",
     "db:import": "node scripts/db/import-live.js",
-    "db:seo": "node scripts/db/seo-fill.js"
+    "db:seo": "node scripts/db/seo-fill.js",
+    "db:sync": "node scripts/db/sync-live.js"
   },
   "devDependencies": {
     "@next/bundle-analyzer": "^16.2.9",

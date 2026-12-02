@@ -42,20 +42,57 @@ const title = (s) =>
     .replace(/\s+/g, ' ')
     .toLowerCase()
     .split(' ')
-    .map((w) => (ACRONYMS.has(w.replace(/[^a-z]/g, '')) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
+    .map((w) => {
+      const bare = w.replace(/[^a-z]/g, '');
+      // Acronyms and Roman numerals stay capitals: "DHA Phase 5", "Gulberg III", "F-7".
+      if (ACRONYMS.has(bare) || /^(i{2,3}|iv|vi{0,3}|ix|xi{0,3})$/.test(bare) || /^[a-z]-\d/.test(w)) return w.toUpperCase();
+      return w.charAt(0).toUpperCase() + w.slice(1);
+    })
     .join(' ');
 
 const BRAND = 'GuestHouse.com.pk';
 const listOf = (items) => (items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
 
-function cityText(city, areas) {
+const CITY_CONTENT = require('./content/cities');
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const citySlugOf = (name) => String(name).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+/**
+ * A city's text: the hand-written content in content/cities.js when there is
+ * some (areas linked to their own pages when they exist), else a generic one.
+ */
+function cityText(city, topAreaNames, areaSlugs) {
   const c = title(city.name);
-  const where = areas.length ? ` — most of them in ${listOf(areas.slice(0, 5))}` : '';
+  const own = CITY_CONTENT[city.name] || CITY_CONTENT[c];
+  if (!own) {
+    const where = topAreaNames.length ? ` — most of them in ${listOf(topAreaNames.slice(0, 5))}` : '';
+    return {
+      rentContent:
+        `<h2>Guest houses in ${c}</h2>` +
+        `<p>Looking for a place to stay in ${c}? ${BRAND} lists guest houses across the city${where}. Every listing shows the nightly price, rooms, check-in times, amenities, real photos and a map pin.</p>` +
+        `<p>Filter by area, budget and what you need — family friendly, parking, WiFi, breakfast or power backup — then call or WhatsApp the guest house directly to check availability. There is no booking fee: you pay the guest house for your stay.</p>`,
+    };
+  }
+  const cs = citySlugOf(city.name);
+  const areaItems = (own.areas || []).map(([slug, why]) => {
+    const name = title(areaSlugs.get(slug) || slug.replace(/-/g, ' '));
+    const label = areaSlugs.has(slug) ? `<a href="/guest-houses/${cs}/${slug}">${esc(name)}</a>` : esc(name);
+    return `<li><strong>${label}</strong> — ${esc(why)}</li>`;
+  });
   return {
-    rentContent:
-      `<h2>Guest houses in ${c}</h2>` +
-      `<p>Looking for a place to stay in ${c}? ${BRAND} lists guest houses across the city${where}. Every listing shows the nightly price, rooms, check-in times, amenities, real photos and a map pin.</p>` +
-      `<p>Filter by area, budget and what you need — family friendly, parking, WiFi, breakfast or power backup — then call or WhatsApp the guest house directly to check availability. There is no booking fee: you pay the guest house for your stay.</p>`,
+    rentContent: [
+      `<h2>Guest houses in ${c}</h2>`,
+      `<p>${esc(own.intro)}</p>`,
+      areaItems.length ? `<h3>Best areas to stay in ${c}</h3><ul>${areaItems.join('')}</ul>` : '',
+      own.nearby ? `<h3>What is nearby</h3><p>${esc(own.nearby)}</p>` : '',
+      `<h3>Booking a guest house in ${c}</h3><ul>` +
+        [...(own.tips || []), 'Call or WhatsApp the guest house from its page to confirm the room, dates and total price — there is no booking fee.', 'Carry your CNIC or passport; guest houses record guest details at check-in.']
+          .map((t) => `<li>${esc(t)}</li>`)
+          .join('') +
+        '</ul>',
+    ]
+      .filter(Boolean)
+      .join(''),
   };
 }
 
@@ -65,11 +102,14 @@ function areaText(area, city) {
     rentContent:
       `<h2>Staying in ${loc}</h2>` +
       `<p>Compare guest houses in ${loc} on ${BRAND}: nightly prices, rooms, amenities and real photos, with each guest house pinned on the map.</p>` +
-      `<p>Call or WhatsApp the owner from the listing to confirm your room, dates and price before you travel, and carry your CNIC or passport for check-in.</p>`,
+      `<p>Call or WhatsApp the owner from the listing to confirm your room, dates and price before you travel, and carry your CNIC or passport for check-in.</p>` +
+      `<p>Looking further afield? See <a href="/guest-houses/${citySlugOf(city.name)}">all guest houses in ${title(city.name)}</a>.</p>`,
   };
 }
 
 const empty = (v) => v == null || String(v).trim() === '';
+/** Text this script wrote before (the generic version) may be replaced without --overwrite. */
+const isGeneric = (v) => /<p>(Looking for a place to stay in|Compare guest houses in) /.test(String(v || ''));
 
 (async () => {
   const uri = readEnvUri();
@@ -98,7 +138,8 @@ const empty = (v) => v == null || String(v).trim() === '';
   let cityFields = 0;
   for (const city of cities) {
     const set = {};
-    for (const [k, v] of Object.entries(cityText(city, topAreas(city._id)))) if (OVERWRITE || empty(city[k])) set[k] = v;
+    const slugs = new Map(areas.filter((a) => String(a.city) === String(city._id) && a.areaSlug && !a.hidden).map((a) => [a.areaSlug, a.name]));
+    for (const [k, v] of Object.entries(cityText(city, topAreas(city._id), slugs))) if (OVERWRITE || empty(city[k]) || isGeneric(city[k])) set[k] = v;
     if (!Object.keys(set).length) continue;
     cityFields += Object.keys(set).length;
     console.log(`city  ${title(city.name).padEnd(16)} ${Object.keys(set).join(', ')}`);
@@ -111,7 +152,7 @@ const empty = (v) => v == null || String(v).trim() === '';
     const city = cityById.get(String(area.city));
     if (!city) continue;
     const set = {};
-    for (const [k, v] of Object.entries(areaText(area, city))) if (OVERWRITE || empty(area[k])) set[k] = v;
+    for (const [k, v] of Object.entries(areaText(area, city))) if (OVERWRITE || empty(area[k]) || isGeneric(area[k])) set[k] = v;
     if (!Object.keys(set).length) continue;
     areasTouched++;
     if (!DRY) await db.collection('areas').updateOne({ _id: area._id }, { $set: { ...set, updatedAt: new Date() } });

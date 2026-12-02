@@ -1,6 +1,8 @@
  import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // A second build folder for checking a build while the live one keeps running (NEXT_DIST_DIR=.next-verify).
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   images: {
     formats: ['image/avif', 'image/webp'],
     minimumCacheTTL: 60 * 60 * 24 * 60,
@@ -91,6 +93,10 @@ const nextConfig: NextConfig = {
     console.log(`📡 Rewriting /api and /uploads to: ${baseUrl}`);
     return {
       beforeFiles: [
+        // Browsers ask for /favicon.ico on their own: answer with the generated icon.
+        { source: '/favicon.ico',            destination: '/icon'               },
+        // Search Console HTML-file verification: /google1a2b3c.html (app/site-verify).
+        { source: '/:file(google[a-z0-9]+\\.html)', destination: '/site-verify/:file' },
         // ✅ Sitemap XML rewrites
         { source: '/sitemap-pages.xml',      destination: '/sitemap-pages'      },
         { source: '/sitemap-areas.xml',      destination: '/sitemap-areas'      },

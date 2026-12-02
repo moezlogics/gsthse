@@ -62,6 +62,8 @@ export interface SiteSettings extends AdSettings, NotifySettings {
   ogImageUrl: string;
   gaMeasurementId: string;
   googleVerification: string;
+  /** Bing Webmaster Tools code (msvalidate.01). */
+  bingVerification: string;
   announcementEnabled: boolean;
   announcementText: string;
   announcementLink: string;
@@ -136,6 +138,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   ogImageUrl: '',
   gaMeasurementId: '',
   googleVerification: '',
+  bingVerification: '',
   announcementEnabled: false,
   announcementText: '',
   announcementLink: '',

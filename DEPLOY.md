@@ -93,7 +93,7 @@ Then open `https://guesthouse.com.pk`, sign in at `/login` with the admin email 
 
 Search engines: submit `https://guesthouse.com.pk/sitemap.xml` in Google Search Console and Bing Webmaster Tools. City and area pages appear in the sitemap — and are indexed — only once they have at least one guest house.
 
-## Updating later
+## Updating the code
 
 ```bash
 cd /home/guesthouse/htdocs/guesthouse.com.pk
@@ -103,9 +103,49 @@ NODE_OPTIONS=--max-old-space-size=6144 npm run build
 pm2 restart guesthouse-api guesthouse-web
 ```
 
-Never run the import again on the live site: it refuses once the database has data (unless `--replace`, which overwrites live listings and accounts with the file).
+After an update the API sets up anything new by itself about 40 seconds after it starts — for example the policy pages (Cookie Policy, Disclaimer, Listing Policy, Refund Policy, Safety Tips) are created then, and the built-in pages nobody has edited get their new wording.
 
 If the build stops with *Failed to fetch `Figtree` from Google Fonts*, the server could not reach Google for a moment — run the build again.
+
+## Adding guest houses on your PC and sending them live
+
+Add guest houses, cities, areas, pages or blog posts in your **local** dashboard, then:
+
+**On your PC** (from the project folder):
+
+```bash
+npm run db:seo        # writes the city and area page text for anything new (never overwrites your own edits)
+npm run db:export     # → deploy/guesthouse-db.json.gz
+```
+
+**Upload** `deploy/guesthouse-db.json.gz` to the same path on the server, and the `uploads/` folder again (new photos live there; files already on the server can be skipped).
+
+**On the server**, as the site user:
+
+```bash
+cd /home/guesthouse/htdocs/guesthouse.com.pk
+npm run db:sync -- --dry-run      # optional: shows what will be added / updated
+npm run db:sync
+pm2 restart guesthouse-api
+```
+
+`db:sync` is safe to run as often as you like:
+
+- guest houses, cities, areas, pages, blog posts, media and plans from your PC are added or updated by id;
+- anything that exists only on the live site — guest houses owners listed there, sign-ups, subscriptions, reports — is left alone;
+- live accounts are never changed (local accounts the live site lacks are added, so their guest houses have an owner);
+- settings and payment methods stay as set in the live dashboard (`--with-settings` copies yours);
+- the website's cached pages are refreshed straight away, and the export file is deleted afterwards (`--keep` keeps it).
+
+Edit a city's or page's text in one place — your PC or the live dashboard — not both: a sync writes the PC's version over the live one.
+
+Local test listings marked `source: "sample"` are never exported.
+
+## City and area page text
+
+`scripts/db/content/cities.js` holds a hand-written text for each city page (introduction, best areas to stay, what is nearby, booking tips). `npm run db:seo` writes it into each city (and a shorter text into each area) wherever the text is empty or still the generic one; `npm run db:seo -- --overwrite` rewrites all of them. Edit a single city in *Dashboard → Cities* instead if you prefer — the script then leaves it alone.
+
+Never run the first-time import again on the live site: it refuses once the database has data (unless `--replace`, which overwrites live listings and accounts with the file).
 
 ## Optional, later
 

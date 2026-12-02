@@ -6,6 +6,7 @@ import FAQSection from "@/components/FAQSection";
 import { serverApi, getCityStories, getPlans } from "@/lib/server-api";
 import HomePlans from "@/components/home/HomePlans";
 import HomeHowItWorks from "@/components/home/HomeHowItWorks";
+import HomeSeoContent from "@/components/home/HomeSeoContent";
 import { AdZone } from "@/components/ads/AdSlot";
 import { getSiteSettings } from "@/lib/site-settings.server";
 import { mapBackendToFrontendProperty } from "@/lib/types/property-utils";
@@ -13,6 +14,7 @@ import { transformBlogsToPosts } from "@/lib/utils/blog-utils";
 import { sortCitiesByPopularity } from "@/lib/pk";
 import { listingPath } from "@/lib/search";
 import { Metadata } from "next";
+import { INDEX } from "@/lib/seo/robots";
 import { SectionHeading } from "@/components/SectionHeading";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -25,8 +27,9 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { absolute: title },
     description,
     alternates: { canonical: "/" },
-    openGraph: { title, description, url: "/", type: "website", siteName: "GuestHouse.com.pk", locale: "en_PK" },
-    twitter: { card: "summary_large_image", title, description },
+    openGraph: { title, description, url: "/", type: "website", siteName: "GuestHouse.com.pk", locale: "en_PK", images: [{ url: s.ogImageUrl || "/og", width: 1200, height: 630, alt: title }] },
+    twitter: { card: "summary_large_image", title, description, images: [s.ogImageUrl || "/og"] },
+    robots: INDEX,
   };
 }
 
@@ -106,6 +109,7 @@ export default async function Home() {
       <AdZone page="home" at="after:plans" className="my-6" wrap="container mx-auto px-[var(--gutter)] sm:px-4" />
       {settings.homeShowBlog && <BlogSection initialPosts={processedBlogs} />}
       <AdZone page="home" at="after:blog" className="my-6" wrap="container mx-auto px-[var(--gutter)] sm:px-4" />
+      <HomeSeoContent cities={cityStories} />
       {settings.homeShowFaq && <FAQSection />}
       <AdZone page="home" at="after:faq" className="my-6" wrap="container mx-auto px-[var(--gutter)] sm:px-4" />
     </>

@@ -67,7 +67,7 @@ export function buildGuestHouseSchema(data: {
     url,
     name: property.title,
     description: description.slice(0, 500),
-    image: images.length ? images : [`${BASE_URL}/og-image.jpg`],
+    image: images.length ? images : [`${BASE_URL}/og?title=${encodeURIComponent(property.title)}`],
     address: {
       '@type': 'PostalAddress',
       streetAddress: property.location || property.areaName || undefined,
@@ -75,8 +75,14 @@ export function buildGuestHouseSchema(data: {
       addressCountry: 'PK',
     },
     ...(property.latitude && property.longitude
-      ? { geo: { '@type': 'GeoCoordinates', latitude: property.latitude, longitude: property.longitude } }
+      ? {
+          geo: { '@type': 'GeoCoordinates', latitude: property.latitude, longitude: property.longitude },
+          hasMap: `https://www.google.com/maps?q=${property.latitude},${property.longitude}`,
+        }
       : {}),
+    ...(property.city ? { containedInPlace: { '@type': 'City', name: property.city, address: { '@type': 'PostalAddress', addressLocality: property.city, addressCountry: 'PK' } } } : {}),
+    ...(property.maxGuests ? { maximumAttendeeCapacity: property.maxGuests } : {}),
+    mainEntityOfPage: url,
     ...(price > 0 ? { priceRange: `From PKR ${price.toLocaleString('en-PK')} per night` } : {}),
     ...(property.bedrooms ? { numberOfRooms: property.bedrooms } : {}),
     ...(checkin ? { checkinTime: checkin } : {}),

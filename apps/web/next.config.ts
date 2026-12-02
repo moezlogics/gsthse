@@ -78,14 +78,14 @@ const nextConfig: NextConfig = {
     
     if (!baseUrl) {
       const publicUrl = process.env.NEXT_PUBLIC_API_URL;
-      if (publicUrl && !publicUrl.includes('guesthouse.com.pk') && !publicUrl.includes('localhost:3121')) {
+      if (publicUrl && !publicUrl.includes('guesthouse.com.pk') && !publicUrl.includes('localhost:3134')) {
         baseUrl = publicUrl;
       }
     }
     
     if (!baseUrl) {
-      // Fallback: PM2 runs the GuestHouse.com.pk API on 3122 in production, dev runs on 3305
-      baseUrl = process.env.NODE_ENV === 'production' ? 'http://127.0.0.1:3122' : 'http://localhost:3305';
+      // Fallback: PM2 runs the GuestHouse.com.pk API on 3135 in production, dev runs on 3305
+      baseUrl = process.env.NODE_ENV === 'production' ? 'http://127.0.0.1:3135' : 'http://localhost:3305';
     }
 
     console.log(`📡 Rewriting /api and /uploads to: ${baseUrl}`);

@@ -1,4 +1,4 @@
-const INDEXNOW_API_KEY = process.env.NEXT_PUBLIC_INDEXNOW_KEY || '7d9d2d5ae87a2cbd4d95169792ceebb7';
+const INDEXNOW_API_KEY = process.env.NEXT_PUBLIC_INDEXNOW_KEY || 'dbcee05b1cfe7b797d3226004d98b6a3';
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://guesthouse.com.pk';
 
 /**

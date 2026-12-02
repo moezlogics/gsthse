@@ -15,6 +15,8 @@
  *     in Dashboard → Properties and publishes it.
  *   - Browser-push data (subscribers, jobs, stats, the VAPID keys) is left
  *     out: the live site makes its own keys on first start.
+ *   - Local test listings (source = "sample") are left out: they are made-up
+ *     guest houses for trying the site, not something to publish.
  *
  * The output file is git-ignored — it holds every account and listing, so it
  * never goes into the repository.
@@ -52,7 +54,8 @@ function readEnvUri() {
 
   for (const { name } of await db.listCollections({}, { nameOnly: true }).toArray()) {
     if (SKIP.has(name) || name.startsWith('system.')) continue;
-    const docs = await db.collection(name).find({}).toArray();
+    // Local test listings (source "sample") stay on this machine — they are not real guest houses.
+    const docs = await db.collection(name).find(name === 'properties' ? { source: { $ne: 'sample' } } : {}).toArray();
     if (name === 'properties') {
       for (const d of docs) {
         if (d.source && IMPORTED_SOURCES.test(String(d.source)) && d.status !== 'draft') {

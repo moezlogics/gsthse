@@ -1,68 +1,97 @@
-# Deploying GuestHouse.com.pk to the live server
+# Deploying GuestHouse.com.pk
 
-Server folder: `/home/guesthouse/htdocs/guesthouse.com.pk` · website port **3121** · API port **3122** (internal only) · MongoDB database **guesthouse**, user **guesthouse**.
+| | |
+| --- | --- |
+| Domain | `https://guesthouse.com.pk` |
+| Server folder | `/home/guesthouse/htdocs/guesthouse.com.pk` |
+| Website (Next.js) | port **3134** — the port the domain points to |
+| API (NestJS) | port **3135** — internal only, reached through the website's `/api` |
+| MongoDB | database **guesthouse**, user **guesthouse** (created by the import script) |
+| PM2 names | `guesthouse-web`, `guesthouse-api` |
+| Repository | `https://github.com/moezlogics/gsthse` |
 
-## What you upload yourself (not in git)
+## 1. Files you upload yourself (never in git)
 
-The files in `deploy/live-env/` already have the right names and folders — upload them to the same place inside the site folder.
+They are on your PC inside this project, already named for their place on the server:
 
-| On your PC (`C:\Users\xomoe\GuestHouse.com.pk\…`) | On the server (`/home/guesthouse/htdocs/guesthouse.com.pk/…`) |
+| On your PC (`guesthouse.com.pk\…`) | On the server (`/home/guesthouse/htdocs/guesthouse.com.pk/…`) |
 | --- | --- |
 | `deploy/live-env/apps/api/.env` | `apps/api/.env` |
 | `deploy/live-env/apps/web/.env` | `apps/web/.env` |
 | `deploy/guesthouse-db.json.gz` | `deploy/guesthouse-db.json.gz` |
 | `uploads/` (whole folder) | `uploads/` |
 
-`apps/web/.env.production` (the public site URL) is already in git.
+The two `.env` files are ready: database password, JWT secrets, revalidate secret, Listing API key and IndexNow key are already filled in. Nothing to edit before the first deploy.
 
-If you changed anything locally since the last export, make a fresh one before you upload:
+`deploy/guesthouse-db.json.gz` holds cities, areas, plans, static pages and the admin account — **no guest houses** (the local test listings are left out on purpose). Made with `npm run db:export`; run it again if you change anything locally before deploying.
 
-```bash
-npm run db:export
-```
+## 2. CloudPanel
 
-## First deploy
+1. *Add Site → Create a Node.js Site*: domain `guesthouse.com.pk`, Node.js **22**, App Port **3134**, site user `guesthouse`.
+2. *SSL/TLS → Actions → New Let's Encrypt Certificate* (with `www.guesthouse.com.pk` too if you use it).
+3. Nothing else: `/api`, `/uploads` and `/img` are forwarded to the API by the website itself — no extra Nginx rules.
 
-**Before anything:** open `apps/api/.env` and replace `CHANGE_ME_DB_PASSWORD` with a password of your own — letters and numbers only. To make one: `openssl rand -hex 16`. You never type this password anywhere else; the import script creates the MongoDB user with it.
+The server needs MongoDB running locally (the other sites already use it) and PM2 (`npm i -g pm2` once, as the site user).
 
-As the **site user** (`guesthouse`):
+## 3. First deploy
+
+As the **site user** (`guesthouse`) — SSH in, or `su - guesthouse`:
 
 ```bash
 cd /home/guesthouse/htdocs/guesthouse.com.pk
-git clone <your-guesthouse-repo-url> .      # first time; later just: git pull
-# upload the four items in the table above, then:
+ls -la                         # a new site holds only CloudPanel's placeholder files
+rm -rf ./* ./.[!.]*            # empty it — git clone needs an empty folder (this deletes everything here)
+git clone https://github.com/moezlogics/gsthse.git .
+```
+
+Now upload the four items from step 1 (SFTP / CloudPanel File Manager), then:
+
+```bash
 npm ci
-NODE_OPTIONS=--max-old-space-size=6144 npm run build
-which node                                                # note this path, e.g. /home/guesthouse/.nvm/versions/node/v22.x.x/bin/node
+NODE_OPTIONS=--max-old-space-size=6144 npm run build      # needs apps/web/.env in place first
+which node                                                 # note the path, e.g. /home/guesthouse/.nvm/versions/node/v22.x.x/bin/node
 ```
 
 As **root** (it may switch MongoDB authentication off and on, which needs root):
 
 ```bash
 cd /home/guesthouse/htdocs/guesthouse.com.pk
-/home/guesthouse/.nvm/versions/node/v22.x.x/bin/node scripts/db/import-live.js --admin-email you@example.com --admin-password 'choose-a-strong-password'
+/home/guesthouse/.nvm/versions/node/v22.x.x/bin/node scripts/db/import-live.js \
+  --admin-email you@example.com --admin-password 'choose-a-strong-password'
+history -c
 ```
 
-(Use the path `which node` printed. If the site user has sudo, `sudo env "PATH=$PATH" node scripts/db/import-live.js …` does the same.)
+Use the node path `which node` printed. The script creates the MongoDB user from `MONGODB_URI`, loads the data file, sets your dashboard login, locks both `.env` files (chmod 600), then deletes itself and the data file (`--keep` keeps them; `--dry-run` only shows what it would do). Afterwards `git status` shows `scripts/db/import-live.js` as deleted — expected; `git checkout -- scripts/db/import-live.js` brings it back.
 
 Back as the **site user**:
 
 ```bash
+cd /home/guesthouse/htdocs/guesthouse.com.pk
 pm2 start ecosystem.config.js
 pm2 save
-pm2 startup        # once: run the command it prints, so PM2 starts after a reboot
+pm2 startup        # once: run the command it prints, so both start after a reboot
 ```
 
-1. **Build** needs `apps/web/.env` in place first (the website reads the API address at build time).
-2. **`import-live.js`** does the whole database setup in one go:
-   - **MongoDB user** `guesthouse` with the password from `MONGODB_URI`, access to the `guesthouse` database only. If MongoDB asks for a login and you don't know the admin password, the script switches authentication **off** in `/etc/mongod.conf`, restarts MongoDB, creates the user, switches authentication back **on** exactly as it was and restarts again (a few seconds each; other sites on the same MongoDB blink for those seconds). Even if something fails in between, the original config is put back. If you do know an admin login you can give it instead: `--admin-uri 'mongodb://ADMIN:PASS@127.0.0.1:27017/?authSource=admin'`.
-   - **Database** `guesthouse` with everything (cities, areas, listings, media library, settings, plans). Listings copied from other portals arrive as **drafts**: open *Dashboard → Properties → Draft*, check each one, and publish it.
-   - **Dashboard login** from `--admin-email` / `--admin-password` (the local test password is never used on the live site).
-   - **Clean-up:** locks `apps/api/.env` and `apps/web/.env` so only their owner can read them, then **deletes itself and `deploy/guesthouse-db.json.gz`** (add `--keep` to keep them).
+## 4. Check it works
 
-   `--dry-run` shows what it would do without changing anything. Run once more by mistake, it refuses (the database already has data). After it has run, `git status` shows `scripts/db/import-live.js` as deleted — expected; `git checkout -- scripts/db/import-live.js` brings it back if you ever need it.
-   Afterwards: `history -c` clears the admin password from the terminal history.
-3. **CloudPanel:** the site must be a Node.js site with app port **3121**. `/api`, `/uploads` and `/img` are forwarded to the API by the website itself — no extra proxy rules.
+```bash
+curl -s http://127.0.0.1:3135/api/cities/names | head -c 200        # API answers with cities
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3134/      # website: 200
+pm2 logs guesthouse-api --lines 30
+```
+
+Then open `https://guesthouse.com.pk`, sign in at `/login` with the admin email and password you gave the import script.
+
+## 5. In the dashboard, once
+
+- **Settings → General:** your phone / WhatsApp number and email (the built-in ones are placeholders), social links, Google Search Console verification code.
+- **Settings → Appearance:** logo and favicon (the built-in mark is used until you upload one).
+- **Payment Methods:** the bank / JazzCash / Easypaisa accounts owners pay their plans into.
+- **Packages:** Free, Starter (Rs 1,999), Business (Rs 4,999), Group (Rs 9,999) are set up — change prices and limits to yours.
+- **Cities / Areas:** 25 cities with 147 areas are in; add more as owners ask.
+- Add the first real guest houses (*Guest Houses → Add Guest House*).
+
+Search engines: submit `https://guesthouse.com.pk/sitemap.xml` in Google Search Console and Bing Webmaster Tools. City and area pages appear in the sitemap — and are indexed — only once they have at least one guest house.
 
 ## Updating later
 
@@ -74,18 +103,14 @@ NODE_OPTIONS=--max-old-space-size=6144 npm run build
 pm2 restart guesthouse-api guesthouse-web
 ```
 
-Do **not** run the import again on a live site with real data: it refuses unless you add `--replace`, which overwrites the live listings and accounts with the file.
+Never run the import again on the live site: it refuses once the database has data (unless `--replace`, which overwrites live listings and accounts with the file).
 
-## Checks
-
-```bash
-curl -s http://127.0.0.1:3122/api/cities | head -c 200          # API answers
-curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3121/   # website: 200
-pm2 logs guesthouse-api --lines 30
-```
+If the build stops with *Failed to fetch `Figtree` from Google Fonts*, the server could not reach Google for a moment — run the build again.
 
 ## Optional, later
 
-- **Lock MongoDB with a password** (recommended once everything runs): add `security:\n  authorization: enabled` to `/etc/mongod.conf`, then `sudo systemctl restart mongod`. The `guesthouse` user already exists, so the site keeps working. Create a MongoDB admin user for yourself before you switch it on, or you will have no admin login afterwards.
-- **Google sign-in:** create an OAuth client for `https://guesthouse.com.pk` with callback `https://guesthouse.com.pk/api/auth/google/callback`, put the ID and secret in `apps/api/.env`, then `pm2 restart guesthouse-api`.
-- **AI chat / AI image features:** add your OpenAI key (`OPENAI_API_KEY` in apps/api/.env, `AI_ASSISTANT_API_KEY` in apps/web/.env); the web one needs a rebuild.
+- **Google sign-in:** OAuth client for `https://guesthouse.com.pk`, callback `https://guesthouse.com.pk/api/auth/google/callback`; put the ID and secret in `apps/api/.env`, then `pm2 restart guesthouse-api`.
+- **OpenAI** (AI alt text for photos, smarter listing checks): `OPENAI_API_KEY` in `apps/api/.env`, `IMAGE_AI_ENABLED=true`, then `pm2 restart guesthouse-api`.
+- **Discord alerts** for new listings and errors: `DISCORD_WEBHOOK_URL` in `apps/api/.env`.
+- **Redis cache:** if Redis runs on the server, set `REDIS_ENABLED=true` in `apps/api/.env` and restart the API.
+- **Lock MongoDB with a password:** add `security:\n  authorization: enabled` to `/etc/mongod.conf`, then `sudo systemctl restart mongod`. The `guesthouse` user already exists, so the site keeps working — but create a MongoDB admin user for yourself first.

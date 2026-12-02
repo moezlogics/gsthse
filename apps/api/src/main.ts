@@ -101,7 +101,7 @@ async function bootstrap() {
   const allowedOrigins = [
     process.env.APP_URL || 'http://localhost:3300',
     'http://localhost:3300',
-    'http://localhost:3121',
+    'http://localhost:3134',
     'http://localhost:3305',
     'https://guesthouse.com.pk',
     'http://guesthouse.com.pk',

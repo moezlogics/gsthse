@@ -56,7 +56,7 @@ Discord alerts, Redis cache, IndexNow, AdSense, Google Analytics.
 
 ## Production (PM2)
 
-`ecosystem.config.js` runs the API on port 3122 and the web on 3121, so it can
+`ecosystem.config.js` runs the API on port 3135 and the web on 3134, so it can
 share a server with other sites. Point Nginx at the web port and proxy `/api`,
 `/uploads` and `/img` to the API, or let Next's rewrites do it.
 

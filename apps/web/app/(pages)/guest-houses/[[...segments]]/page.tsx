@@ -83,38 +83,53 @@ function clip(text: string, max: number) {
 }
 
 /**
- * The SEO words for a page, built from what it is and what it holds:
- *   Guest Houses in DHA Phase 5, Lahore from Rs 3,500/Night
+ * The SEO words for a page, keyword first ("guest house in lahore" is how
+ * people search), built from what it is and what it holds:
+ *   Guest House in Lahore – 24 Guest Houses from Rs 3,500/Night
+ *   Guest House in DHA Phase 5 Lahore – 6 from Rs 3,500/Night
  * The site's name is never added: the title is the page's own words.
  * Text saved in the dashboard (the city's / area's meta title and
  * description) wins; it may use {count}, {price}, {city} and {area}.
  */
-function archiveWords(r: Resolved, total: number, minPrice: number) {
+function archiveWords(r: Resolved, total: number, minPrice: number, areaNames: string[] = []) {
   const cityName = r.cityData ? toTitleCase(r.cityData.name) : '';
   const areaName = r.areaData ? toTitleCase(r.areaData.name) : '';
   const place = areaName ? `${areaName}, ${cityName}` : cityName || 'Pakistan';
   const h1 = `Guest Houses in ${place}`;
 
-  const title = minPrice > 0
-    ? `${h1} from ${rs(minPrice)}/Night`
-    : total > 0
-      ? `${h1} – Rates, Photos & Contacts`
-      : `${h1} – Nightly Rates & Contacts`;
+  // "DHA Phase 5 Lahore": the comma people leave out when they search.
+  const titlePlace = areaName ? (cityName && !areaName.toLowerCase().includes(cityName.toLowerCase()) ? `${areaName} ${cityName}` : areaName) : cityName || 'Pakistan';
+  const kw = `Guest House in ${titlePlace}`;
+  const n = total > 1 ? `${total} Guest Houses` : '';
+  const from = minPrice > 0 ? `from ${rs(minPrice)}` : '';
+  const title = [
+    n && from && `${kw} – ${n} ${from}/Night`,
+    total > 1 && from && `${kw} – ${total} Listings ${from}/Night`,
+    total > 1 && from && `${kw} – ${total} Listings ${from}`,
+    from && `${kw} ${from}/Night – Book Direct`,
+    from && `${kw} ${from}/Night`,
+    n && `${kw} – ${n} with Rates & Photos`,
+    `${kw} – Nightly Rates & Contacts`,
+    kw,
+  ].find((t): t is string => !!t && t.length <= 62) ?? kw;
 
-  // The longest wording that fits in 160 characters — never cut mid-sentence.
+  // The longest wording that fits in 158 characters — never cut mid-sentence.
   const count = `${total} guest house${total === 1 ? '' : 's'}`;
-  const fromRs = minPrice > 0 ? ` from ${rs(minPrice)} per night` : '';
+  const fromRs = minPrice > 0 ? ` from ${rs(minPrice)} a night` : '';
+  const top = areaName ? [] : areaNames.slice(0, 3);
+  const inAreas = top.length >= 2 ? ` in ${top.slice(0, -1).join(', ')} and ${top[top.length - 1]}` : '';
   const options = total > 0
     ? [
-        `Compare ${count} in ${place}${fromRs} — real photos, amenities and location. Call or WhatsApp the owner to book, with no booking fee.`,
-        `Compare ${count} in ${place}${fromRs} with photos and amenities. Call or WhatsApp the owner directly — no booking fee.`,
+        `Book a guest house in ${place}${fromRs}. Compare ${count}${inAreas} for families, couples and business trips — call the owner directly, no booking fee.`,
+        `Book a guest house in ${place}${fromRs}. Compare ${count}${inAreas} with photos and amenities — call the owner directly, no fee.`,
+        `Book a guest house in ${place}${fromRs}. Compare ${count} with photos and amenities, then call or WhatsApp the owner — no booking fee.`,
         `${count} in ${place}${fromRs}. See photos and call or WhatsApp the owner — no booking fee.`,
       ]
     : [
-        `Find guest houses in ${place}: compare nightly rates, photos and amenities, and call or WhatsApp the owner directly to book. No booking fee.`,
+        `Looking for a guest house in ${place}? Compare nightly rates, photos and amenities, and call or WhatsApp the owner directly to book. No booking fee.`,
         `Guest houses in ${place}: nightly rates, photos and direct contact with the owner. No booking fee.`,
       ];
-  const description = options.find((o) => o.length <= 160) ?? clip(options[options.length - 1]!, 160);
+  const description = options.find((o) => o.length <= 158) ?? clip(options[options.length - 1]!, 158);
 
   const fill = (t: string) =>
     t
@@ -141,7 +156,11 @@ async function load(segments: string[]) {
     cityName: r.citySlug || undefined,
     areaId: r.areaData?._id,
   });
-  return { r, initial, w: archiveWords(r, initial.total, initial.minPrice) };
+  // The areas with the most guest houses on the first page, for a city's description.
+  const tally = new Map<string, number>();
+  for (const p of initial.properties) if (p.areaName) tally.set(toTitleCase(p.areaName), (tally.get(toTitleCase(p.areaName)) ?? 0) + 1);
+  const areaNames = [...tally.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name);
+  return { r, initial, w: archiveWords(r, initial.total, initial.minPrice, areaNames) };
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {

@@ -65,8 +65,8 @@ export class Property extends Document {
   @Prop({ required: true })
   description: string
 
-  @Prop({ required: true })
-  contactNumber: string
+  @Prop({ type: String, default: '' })
+  contactNumber?: string
 
   @Prop({ type: String })
   whatsappNumber?: string

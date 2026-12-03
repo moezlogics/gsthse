@@ -526,7 +526,7 @@ export default function EditProperty() {
         !bedrooms ||
         !price ||
         !description ||
-        !contactNumber
+        (!isAdmin && !contactNumber)
       ) {
         toast.error("Please fill in all required fields");
         return;
@@ -1014,13 +1014,13 @@ export default function EditProperty() {
             <div className="grid md:grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-3">
-                  Contact Number *
+                  Contact Number {isAdmin ? "(Optional)" : "*"}
                 </label>
                 <input
                   type="tel"
                   value={contactNumber}
                   onChange={(e) => setContactNumber(e.target.value)}
-                  placeholder="03XX XXXXXXX"
+                  placeholder={isAdmin ? "Leave empty to use Site Settings phone" : "03XX XXXXXXX"}
                   disabled={isLoading}
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-800 focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
                 />
@@ -1033,12 +1033,14 @@ export default function EditProperty() {
                   type="tel"
                   value={whatsappNumber}
                   onChange={(e) => setWhatsappNumber(e.target.value)}
-                  placeholder="923XX XXXXXXX"
+                  placeholder={isAdmin ? "Leave empty to use Site Settings WhatsApp" : "923XX XXXXXXX"}
                   disabled={isLoading}
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-800 focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
                 />
                 <p className="text-xs text-gray-500 mt-1">
-                  If empty, contact number will be used for WhatsApp.
+                  {isAdmin
+                    ? "If empty, Site Settings phone & WhatsApp will be used."
+                    : "If empty, contact number will be used for WhatsApp."}
                 </p>
               </div>
             </div>

@@ -203,7 +203,7 @@ export const isHex = (v?: string) => !!v && /^#[0-9a-f]{6}$/i.test(v);
 
 /** Values with their defaults applied, for rendering. */
 export function resolved(s: SiteSettings) {
-  const phone = s.contactPhone || DEFAULT_PHONE;
+  const phone = s.contactPhone || s.contactWhatsapp || DEFAULT_PHONE;
   return {
     siteName: s.siteName || DEFAULT_SITE_NAME,
     phone,

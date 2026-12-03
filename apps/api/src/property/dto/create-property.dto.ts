@@ -91,8 +91,9 @@ export class CreatePropertyDto {
   @IsString()
   description: string;
 
+  @IsOptional()
   @IsString()
-  contactNumber: string;
+  contactNumber?: string;
 
   @IsOptional()
   @IsString()

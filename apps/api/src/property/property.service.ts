@@ -432,7 +432,7 @@ export class PropertyService {
               checkInTime: String(dto.checkInTime ?? '').trim().slice(0, 20),
               checkOutTime: String(dto.checkOutTime ?? '').trim().slice(0, 20),
               description: dto.description,
-              contactNumber: dto.contactNumber,
+              contactNumber: dto.contactNumber ?? '',
               /*
                * Accepted by the DTO, sent by both forms, and until now never
                * written — in create or in update. It only looked like it
@@ -441,7 +441,7 @@ export class PropertyService {
                * next time the listing was opened to edit, which reads as "the
                * form reset itself".
                */
-              whatsappNumber: dto.whatsappNumber || dto.contactNumber,
+              whatsappNumber: dto.whatsappNumber || dto.contactNumber || '',
               features: dto.features || [],
               owner: userId,
               mainPhotoUrl,
@@ -1743,8 +1743,8 @@ export class PropertyService {
             checkInTime: String(dto.checkInTime ?? '').trim().slice(0, 20),
             checkOutTime: String(dto.checkOutTime ?? '').trim().slice(0, 20),
             description: dto.description,
-            contactNumber: dto.contactNumber,
-            whatsappNumber: dto.whatsappNumber || dto.contactNumber,
+            contactNumber: dto.contactNumber ?? '',
+            whatsappNumber: dto.whatsappNumber || dto.contactNumber || '',
             features: dto.features || [],
             latitude: dto.latitude ? Number(dto.latitude) : undefined,
             longitude: dto.longitude ? Number(dto.longitude) : undefined,

@@ -127,12 +127,13 @@ const PropertyDetail = ({ slug, initialProperty }: { slug?: string; initialPrope
    */
   const [numberShown, setNumberShown] = useState(false);
 
+  const contactPhone = property?.contactNumber || site.phone;
+  const contactWhatsapp = property?.whatsappNumber || property?.contactNumber || site.whatsapp;
+
   const waLink = useCallback(() => {
     const message = encodeURIComponent(`Assalam o Alaikum, I found your guest house on GuestHouse.com.pk and would like to check availability: ${property?.name ?? ''}\nLink: ${window.location.href}`);
-    // The listing's own number; the site's WhatsApp (Settings → General) only if it has none.
-    const raw = property?.whatsappNumber || property?.contactNumber || site.whatsapp;
-    return `https://wa.me/${waDigits(raw)}?text=${message}`;
-  }, [property?.name, property?.whatsappNumber, property?.contactNumber, site.whatsapp]);
+    return `https://wa.me/${waDigits(contactWhatsapp)}?text=${message}`;
+  }, [property?.name, contactWhatsapp]);
 
   /*
    * One tap for the number, no account. Keeping it out of the rendered markup
@@ -146,8 +147,8 @@ const PropertyDetail = ({ slug, initialProperty }: { slug?: string; initialPrope
       askForPush('contact');
       return;
     }
-    window.location.href = `tel:${property?.contactNumber ?? ''}`;
-  }, [numberShown, backendProperty?._id, property?.contactNumber]);
+    window.location.href = `tel:${contactPhone.replace(/[^\d+]/g, '')}`;
+  }, [numberShown, backendProperty?._id, contactPhone]);
 
   // A Free-plan listing whose month ran out reads like a closed one: the page stays, the contact goes.
   const expired = backendProperty?.status === 'expired';
@@ -441,11 +442,11 @@ const PropertyDetail = ({ slug, initialProperty }: { slug?: string; initialPrope
       <Phone className="h-4 w-4 shrink-0" />
       <span className="truncate">
         {numberShown
-          ? property.contactNumber
+          ? contactPhone
           : compact
             ? 'Call'
-            : property.contactNumber
-              ? `Show ${maskPhone(property.contactNumber)}`
+            : contactPhone
+              ? `Show ${maskPhone(contactPhone)}`
               : 'Show number'}
       </span>
     </button>

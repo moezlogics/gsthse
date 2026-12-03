@@ -83,10 +83,9 @@ function clip(text: string, max: number) {
 }
 
 /**
- * The SEO words for a page, keyword first ("guest house in lahore" is how
- * people search), built from what it is and what it holds:
- *   Guest House in Lahore – 24 Guest Houses from Rs 3,500/Night
- *   Guest House in DHA Phase 5 Lahore – 6 from Rs 3,500/Night
+ * The SEO words for a page, built from what it is and what it holds:
+ *   Guest Houses in Lahore - Starts from Rs 3,500
+ *   Guest Houses in DHA Phase 5, Lahore - Starts from Rs 3,500
  * The site's name is never added: the title is the page's own words.
  * Text saved in the dashboard (the city's / area's meta title and
  * description) wins; it may use {count}, {price}, {city} and {area}.
@@ -97,21 +96,8 @@ function archiveWords(r: Resolved, total: number, minPrice: number, areaNames: s
   const place = areaName ? `${areaName}, ${cityName}` : cityName || 'Pakistan';
   const h1 = `Guest Houses in ${place}`;
 
-  // "DHA Phase 5 Lahore": the comma people leave out when they search.
-  const titlePlace = areaName ? (cityName && !areaName.toLowerCase().includes(cityName.toLowerCase()) ? `${areaName} ${cityName}` : areaName) : cityName || 'Pakistan';
-  const kw = `Guest House in ${titlePlace}`;
-  const n = total > 1 ? `${total} Guest Houses` : '';
-  const from = minPrice > 0 ? `from ${rs(minPrice)}` : '';
-  const title = [
-    n && from && `${kw} – ${n} ${from}/Night`,
-    total > 1 && from && `${kw} – ${total} Listings ${from}/Night`,
-    total > 1 && from && `${kw} – ${total} Listings ${from}`,
-    from && `${kw} ${from}/Night – Book Direct`,
-    from && `${kw} ${from}/Night`,
-    n && `${kw} – ${n} with Rates & Photos`,
-    `${kw} – Nightly Rates & Contacts`,
-    kw,
-  ].find((t): t is string => !!t && t.length <= 62) ?? kw;
+  // The main keyword (the page's heading) and the cheapest night: "Guest Houses in Lahore - Starts from Rs 3,500".
+  const title = minPrice > 0 ? `${h1} - Starts from ${rs(minPrice)}` : h1;
 
   // The longest wording that fits in 158 characters — never cut mid-sentence.
   const count = `${total} guest house${total === 1 ? '' : 's'}`;

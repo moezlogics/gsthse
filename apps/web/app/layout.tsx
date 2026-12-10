@@ -125,16 +125,18 @@ export async function generateMetadata(): Promise<Metadata> {
    * favicon.ico now lives in public/ (still served at /favicon.ico) instead
    * of app/, where Next added it to every page ahead of the admin's — so
    * browsers kept showing the old one. A PNG made from the same picture
-   * (/api/push/icon.png) is listed too, for browsers and iPhones that don't
+   * (/api/push/favicon.png) is listed too, for browsers and iPhones that don't
    * take .webp or .svg icons.
    */
   if (s.faviconUrl) {
     const v = encodeURIComponent((s.faviconUrl.split('/').pop() || '1').slice(0, 60));
-    const png = `/api/push/icon.png?v=${v}`;
+    // Exactly as uploaded, only converted to PNG — not the notification icon, which sits on a white square.
+    const png = `/api/push/favicon.png?v=${v}`;
+    const apple = `/api/push/apple-icon.png?v=${v}`;
     meta.icons = {
       icon: [{ url: png, type: 'image/png', sizes: '192x192' }, { url: s.faviconUrl }],
       shortcut: png,
-      apple: [{ url: png, sizes: '192x192' }],
+      apple: [{ url: apple, sizes: '180x180' }],
     };
   } else {
     meta.icons = { icon: [{ url: '/icon', type: 'image/png', sizes: '512x512' }], shortcut: '/icon', apple: [{ url: '/apple-icon', sizes: '180x180' }] };

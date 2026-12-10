@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const site = await getSiteName();
   return {
   title: 'Sign in to your account',
-  description: `Sign in to manage your property listings on ${site}.`,
+  description: `Sign in to ${site} to see your trips, or manage your guest house bookings.`,
   robots: { index: false, follow: true },
 };
 }

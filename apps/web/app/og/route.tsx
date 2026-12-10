@@ -11,7 +11,7 @@ export const runtime = 'nodejs';
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const title = (searchParams.get('title') || 'Guest houses across Pakistan').slice(0, 90);
-  const sub = (searchParams.get('sub') || 'Nightly rates, real photos — call or WhatsApp the owner. No booking fee.').slice(0, 120);
+  const sub = (searchParams.get('sub') || 'Free dates, nightly rates, real photos — book online. No booking fee.').slice(0, 120);
   const image = new ImageResponse(
     (
       <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: INK, padding: '64px 72px', color: '#fff' }}>
@@ -27,7 +27,7 @@ export async function GET(req: Request) {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <div style={{ display: 'flex', background: SAFFRON, color: INK, borderRadius: 999, padding: '10px 26px', fontSize: 26, fontWeight: 700 }}>No booking fee</div>
-          <div style={{ display: 'flex', background: LAPIS, color: '#fff', borderRadius: 999, padding: '10px 26px', fontSize: 26, fontWeight: 700 }}>Call or WhatsApp the owner</div>
+          <div style={{ display: 'flex', background: LAPIS, color: '#fff', borderRadius: 999, padding: '10px 26px', fontSize: 26, fontWeight: 700 }}>Book online</div>
           <div style={{ display: 'flex', marginLeft: 'auto', fontSize: 24, color: MIST, opacity: 0.7 }}>guesthouse.com.pk</div>
         </div>
       </div>

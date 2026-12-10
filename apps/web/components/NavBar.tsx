@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowRight, ChevronDown, LayoutDashboard, LogOut, Plus } from 'lucide-react';
+import { ArrowRight, ChevronDown, LayoutDashboard, Luggage, LogOut, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { DialogTitle } from '@/components/ui/dialog';
@@ -197,6 +197,12 @@ const Navbar = () => {
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
+                    <Link href="/trips" className="cursor-pointer">
+                      <Luggage className="mr-2 h-4 w-4" />
+                      My trips
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
                     <Link href="/dashboard" className="cursor-pointer">
                       <LayoutDashboard className="mr-2 h-4 w-4" />
                       Dashboard
@@ -296,6 +302,11 @@ const Navbar = () => {
               {mounted &&
                 (isAuthenticated ? (
                   <div className="grid grid-cols-2 gap-2">
+                    <Button asChild variant="outline" className="col-span-2">
+                      <Link href="/trips" onClick={() => setMobileOpen(false)}>
+                        My trips
+                      </Link>
+                    </Button>
                     <Button asChild variant="outline">
                       <Link href="/dashboard" onClick={() => setMobileOpen(false)}>
                         Dashboard

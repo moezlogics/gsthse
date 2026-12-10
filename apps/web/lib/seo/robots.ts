@@ -13,3 +13,6 @@ export const NOINDEX: Metadata['robots'] = { index: false, follow: true, googleB
 /** A share image made by /og for a title (and a second line). */
 export const ogImage = (title: string, sub?: string) =>
   `/og?title=${encodeURIComponent(title)}${sub ? `&sub=${encodeURIComponent(sub)}` : ''}`;
+
+/** Private pages (a booking, your trips): not indexed, links not followed. */
+export const PRIVATE: Metadata['robots'] = { index: false, follow: false, googleBot: { index: false, follow: false } };

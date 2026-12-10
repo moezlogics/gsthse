@@ -32,6 +32,8 @@ import { SiteSettingsModule } from './site-settings/site-settings.module';
 import { TeamModule } from './team/team.module';
 import { SetupModule } from './setup/setup.module';
 import { SeoModule } from './seo/seo.module';
+import { BookingModule } from './booking/booking.module';
+import { BillingModule } from './billing/billing.module';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import * as path from 'path';
 
@@ -149,6 +151,8 @@ const uploadsPath = isInAppsApi ? path.join(cwd, '..', '..', 'uploads') : path.j
     TeamModule,
     SetupModule,
     SeoModule,
+    BookingModule,
+    BillingModule,
   ],
   controllers: [AppController],
   providers: [

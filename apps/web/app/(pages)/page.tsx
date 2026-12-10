@@ -19,10 +19,10 @@ import { SectionHeading } from "@/components/SectionHeading";
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSiteSettings();
-  const title = s.seoTitle || "Guest Houses in Pakistan – Book Direct, No Booking Fee";
+  const title = s.seoTitle || "Book Guest Houses in Pakistan Online – No Booking Fee";
   const description =
     s.seoDescription ||
-    "Guest houses in Lahore, Islamabad, Karachi, Murree and across Pakistan. Compare nightly rates, photos and amenities, then call or WhatsApp the owner.";
+    "Guest houses in Lahore, Islamabad, Karachi, Murree and across Pakistan. See free dates and nightly rates, book online, and pay the owner directly.";
   return {
     title: { absolute: title },
     description,
@@ -36,12 +36,14 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Home() {
   // Settings → General → Homepage sections.
   const settings = await getSiteSettings();
-  const [citiesResult, propertiesResult, blogsResult, cityStoriesResult, plansResult] = await Promise.allSettled([
+  const [citiesResult, propertiesResult, blogsResult, cityStoriesResult, plansResult, boostedResult] = await Promise.allSettled([
     serverApi.getCityNames(),
     serverApi.getProperties(`limit=${settings.homeLatestCount || 8}`),
     serverApi.getPublishedBlogs(),
     getCityStories(),
     settings.homeShowPlans ? getPlans() : Promise.resolve([]),
+    // Homepage boosts (Dashboard → Billing): the "Featured guest houses" row.
+    serverApi.getProperties('limit=8&boostedHome=1'),
   ]);
   const cityStories = cityStoriesResult.status === "fulfilled" ? cityStoriesResult.value : [];
   const plans = plansResult.status === "fulfilled" ? plansResult.value : [];
@@ -58,6 +60,17 @@ export default async function Home() {
   const transformedProperties = backendProperties
     .map((p: any) => {
       // Cards need no description — it is the bulk of each listing's data.
+      try {
+        return { ...mapBackendToFrontendProperty(p), description: undefined };
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean);
+
+  const boostedRaw: any = boostedResult.status === "fulfilled" ? boostedResult.value : [];
+  const boosted = (Array.isArray(boostedRaw) ? boostedRaw : boostedRaw?.properties ?? [])
+    .map((p: any) => {
       try {
         return { ...mapBackendToFrontendProperty(p), description: undefined };
       } catch {
@@ -101,6 +114,7 @@ export default async function Home() {
         </section>
       )}
       <AdZone page="home" at="after:cities" className="my-4" wrap="container mx-auto px-[var(--gutter)] sm:px-4" />
+      {boosted.length > 0 && <FeaturedSection initialProperties={boosted} count={8} title="Featured guest houses" description="Hand-picked stays you can book today" onlyGiven />}
       {settings.homeShowLatest && <FeaturedSection initialProperties={transformedProperties} count={settings.homeLatestCount} />}
       <AdZone page="home" at="after:latest" className="my-6" wrap="container mx-auto px-[var(--gutter)] sm:px-4" />
       <HomeHowItWorks />

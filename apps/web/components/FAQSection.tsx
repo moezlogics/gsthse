@@ -17,7 +17,7 @@ const FAQS = [
   {
     question: 'How do I book a guest house?',
     answer:
-      'Open the guest house you like and call or WhatsApp the owner from its page to check the dates, the room and the final price. You deal with the guest house directly — there is no middleman.',
+      'Open the guest house you like, pick your dates on its calendar and send the booking — it takes a minute. The owner confirms it, then you see their number and address on your booking page and pay them directly. There is no booking fee.',
   },
   {
     question: 'Do I pay any booking fee?',
@@ -42,12 +42,12 @@ const FAQS = [
   {
     question: 'How do I stay safe when booking?',
     answer:
-      'Confirm the room, dates and price on call or WhatsApp before you travel, and avoid paying a large advance to an account you cannot verify — pay on arrival where you can. If a listing looks wrong, use “Report this listing” on its page.',
+      'Keep the booking on the site: the night is held for you and the price is fixed. Send an advance only to the account printed on your booking page, carry your CNIC, and if a listing looks wrong use “Report this listing” on its page.',
   },
   {
     question: 'I own a guest house. How do I list it?',
     answer:
-      'Create a free account and add your guest house with photos, rooms, nightly price, amenities and location. Guests call or WhatsApp you directly — we take no commission on your bookings. Owners with several guest houses can choose a package for more listings and featured placement.',
+      'Create a free account and add your guest house with photos, price, amenities and location. Guests book online; you confirm or decline in one tap, keep your calendar here (it can sync with Airbnb and Booking.com), and guests pay you directly. The Free plan pays a small commission only on completed stays; paid plans lower it or remove it.',
   },
 ];
 

@@ -49,9 +49,9 @@ export function safeNextUrl(raw: string | null | undefined, fallback = "/dashboa
 /** What the visitor was about to do, for the sign-in heading. */
 export function intentReason(next: string | null | undefined): string | null {
   if (!next) return null;
-  return next.includes("/property/add-property")
-    ? "Sign in to list your property"
-    : null;
+  if (next.includes("/property/add-property")) return "Sign in to list your guest house";
+  if (next.includes("/book?") || next.startsWith("/trips")) return "Sign in to book your stay";
+  return null;
 }
 
 /** `0300 1234567` → `0300 ••••••` — enough to show a number exists. */

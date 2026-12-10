@@ -91,7 +91,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     Number(property.maxGuests) ? `up to ${property.maxGuests} guests` : '',
     ...amenities,
   ].filter(Boolean);
-  const tail = ' See photos and call or WhatsApp the owner directly.';
+  const tail = ' See free dates and book online — no booking fee.';
   const withFacts = (list: string[]) => `${lead}${list.length ? `: ${list.join(', ')}.` : '.'}`;
   // Longest version that fits in 160: all facts + the closing line, then fewer amenities, then no closing line.
   let full = `${withFacts(factsList)}${tail}`;

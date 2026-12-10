@@ -106,14 +106,14 @@ function archiveWords(r: Resolved, total: number, minPrice: number, areaNames: s
   const inAreas = top.length >= 2 ? ` in ${top.slice(0, -1).join(', ')} and ${top[top.length - 1]}` : '';
   const options = total > 0
     ? [
-        `Book a guest house in ${place}${fromRs}. Compare ${count}${inAreas} for families, couples and business trips — call the owner directly, no booking fee.`,
-        `Book a guest house in ${place}${fromRs}. Compare ${count}${inAreas} with photos and amenities — call the owner directly, no fee.`,
-        `Book a guest house in ${place}${fromRs}. Compare ${count} with photos and amenities, then call or WhatsApp the owner — no booking fee.`,
-        `${count} in ${place}${fromRs}. See photos and call or WhatsApp the owner — no booking fee.`,
+        `Book a guest house in ${place}${fromRs}. Compare ${count}${inAreas} for families, couples and business trips — see free dates and book online, no booking fee.`,
+        `Book a guest house in ${place}${fromRs}. Compare ${count}${inAreas} with photos and amenities — book online, no fee.`,
+        `Book a guest house in ${place}${fromRs}. Compare ${count} with photos, amenities and free dates, then book online — no booking fee.`,
+        `${count} in ${place}${fromRs}. See photos and free dates, and book online — no booking fee.`,
       ]
     : [
-        `Looking for a guest house in ${place}? Compare nightly rates, photos and amenities, and call or WhatsApp the owner directly to book. No booking fee.`,
-        `Guest houses in ${place}: nightly rates, photos and direct contact with the owner. No booking fee.`,
+        `Looking for a guest house in ${place}? Compare nightly rates, photos and amenities, see the free dates and book online. No booking fee.`,
+        `Guest houses in ${place}: nightly rates, photos and free dates — book online. No booking fee.`,
       ];
   const description = options.find((o) => o.length <= 158) ?? clip(options[options.length - 1]!, 158);
 
@@ -290,7 +290,7 @@ export default async function GuestHousesArchive({ params }: PageProps) {
             <div className="rounded-[20px] bg-white p-5 ring-1 ring-ink/[0.07]">
               <p className="text-[16px] font-bold text-ink">Own a guest house{w.cityName ? ` in ${w.cityName}` : ''}?</p>
               <p className="mt-1 text-[13.5px] leading-relaxed text-slate-600">
-                List it on {BRAND} and get calls and WhatsApp messages from guests directly — no commission on bookings.
+                List it on {BRAND} free and take bookings online — confirm requests in one tap and keep your calendar in step.
               </p>
               <Link href="/dashboard/property/add-property" className="mt-3 inline-flex h-10 items-center rounded-xl bg-primary px-4 text-[14px] font-semibold text-white hover:bg-primary/90">
                 List your guest house

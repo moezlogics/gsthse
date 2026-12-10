@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Search, Plus, BookOpen, User, type LucideIcon } from "lucide-react";
+import { Home, Search, Plus, BookOpen, Luggage, User, type LucideIcon } from "lucide-react";
 
 import { useAuth } from "@/context/auth-context";
 import { cn } from "@/lib/utils";
@@ -39,7 +39,7 @@ export default function MobileNav() {
    * bottom on mobile (PropertyDetail), and two stacked bars is one too many —
    * the contact buttons are what matter on that screen.
    */
-  if (isPropertyDetail(pathname)) return null;
+  if (isPropertyDetail(pathname) || /^\/guest-house\/[^/]+\/book/.test(pathname)) return null;
 
   const tabs: Tab[] = [
     { key: "home", label: "Home", href: "/", icon: Home },
@@ -55,7 +55,8 @@ export default function MobileNav() {
         : "/register?next=/dashboard/property/add-property",
       icon: Plus,
     },
-    { key: "rates", label: "Guides", href: GUIDES_HREF, icon: BookOpen },
+    // Guests come back for their bookings; guides stay in the menu and footer.
+    { key: "trips", label: "Trips", href: "/trips", icon: Luggage },
     {
       key: "account",
       label: "Account",
@@ -68,7 +69,7 @@ export default function MobileNav() {
   const active = (() => {
     if (pathname === "/") return "home";
     if (pathname.startsWith("/dashboard/property/add-property")) return "post";
-    if (GUIDES_PATH.test(pathname)) return "rates";
+    if (pathname.startsWith("/trips") || pathname.startsWith("/booking/")) return "trips";
     if (
       pathname.startsWith("/dashboard") ||
       pathname.startsWith("/login") ||

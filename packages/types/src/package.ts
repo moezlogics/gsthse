@@ -9,6 +9,8 @@ export interface CreatePackageDto {
   features?: string[];
   verifiedBadge?: boolean;
   teamMembers?: number;
+  commissionPercent?: number;
+  instantBook?: boolean;
   socialLinks?: boolean;
   brandedProfile?: boolean;
   autoPublish?: boolean;
@@ -28,6 +30,8 @@ export interface UpdatePackageDto {
   features?: string[];
   verifiedBadge?: boolean;
   teamMembers?: number;
+  commissionPercent?: number;
+  instantBook?: boolean;
   socialLinks?: boolean;
   brandedProfile?: boolean;
   autoPublish?: boolean;
@@ -48,6 +52,8 @@ export interface PackageResponse {
   features: string[];
   verifiedBadge?: boolean;
   teamMembers?: number;
+  commissionPercent?: number;
+  instantBook?: boolean;
   socialLinks?: boolean;
   brandedProfile?: boolean;
   autoPublish?: boolean;

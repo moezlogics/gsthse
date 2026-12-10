@@ -3,14 +3,11 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { photoLoader } from '@/lib/img';
-import { BedDouble, Camera, MapPin, Phone, Play, Users } from 'lucide-react';
+import { BedDouble, CalendarDays, Camera, MapPin, Play, Users } from 'lucide-react';
 import { Property } from '@/lib/data';
 import { cn, toTitleCase } from '@/lib/utils';
 import { useImpression } from '@/components/analytics/impression';
 import VerifiedBadge from '@/components/VerifiedBadge';
-import { trackContact } from '@/lib/analytics';
-import { useSiteSettings } from '@/components/SiteSettingsProvider';
-import { resolved, waDigits } from '@/lib/site-settings';
 import { listingPath } from '@/lib/search';
 
 /*
@@ -18,13 +15,13 @@ import { listingPath } from '@/lib/search';
  *
  * Two shapes from the same markup:
  *   layout="responsive" (results pages): on a phone a compact row — photo on
- *     the left, name, place, price and rooms on the right, Call / WhatsApp
+ *     the left, name, place, price and rooms on the right, a "Check dates"
  *     across the foot — so a screen shows three or four guest houses, not
  *     one; from 640px up it stacks into a grid card.
  *   layout="stack" (swipe rows, carousels): always the grid card.
  *
- * The whole card is one real <Link>; the two contact buttons sit above it
- * and count the enquiry.
+ * The whole card is one real <Link>; owner numbers stay off the card until
+ * a booking is confirmed.
  */
 
 interface PropertyCardProps {
@@ -53,11 +50,6 @@ function postedAgo(iso?: string): string {
   return `${Math.floor(months / 12)}y ago`;
 }
 
-const WhatsAppIcon = ({ className }: { className?: string }) => (
-  <svg viewBox="0 0 24 24" className={cn('fill-current', className)} aria-hidden>
-    <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.06 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35zM12.05 21.79a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88zm8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.17-3.48-8.42z" />
-  </svg>
-);
 
 const PropertyCard = ({ property, layout = 'stack', className, priority }: PropertyCardProps) => {
   const ref = useImpression<HTMLElement>(property.id);
@@ -86,15 +78,6 @@ const PropertyCard = ({ property, layout = 'stack', className, priority }: Prope
   const guests = Number(property.maxGuests) || 0;
   const amenities = (property.features ?? []).filter(Boolean);
 
-  const site = resolved(useSiteSettings());
-  const phone = property.contactNumber || site.phone;
-  const rawWhatsApp = property.whatsappNumber || property.contactNumber || site.whatsapp;
-  const whatsapp = rawWhatsApp ? waDigits(rawWhatsApp) : '';
-  const phoneHref = phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : '';
-  const waText = encodeURIComponent(
-    `Assalam o Alaikum, I found your guest house on GuestHouse.com.pk and would like to check availability: ${property.name} (${process.env.NEXT_PUBLIC_BASE_URL || 'https://guesthouse.com.pk'}${href})`,
-  );
-  const waUrl = whatsapp ? `https://wa.me/${whatsapp}?text=${waText}` : '';
 
   const priceLine =
     price > 0 ? (
@@ -247,37 +230,16 @@ const PropertyCard = ({ property, layout = 'stack', className, priority }: Prope
         {ago && <p className={cn('text-[11px] text-slate-400', responsive ? 'max-sm:hidden' : 'hidden')}>Listed {ago}</p>}
       </div>
 
-      {/* ── Contact ── */}
-      {!closed && (phone || whatsapp) && (
-        <div className={cn('relative z-20 grid grid-cols-2 gap-1.5', responsive ? 'col-span-2 sm:mt-2' : 'mt-2')}>
-          {phone && (
-            <a
-              href={phoneHref}
-              onClick={() => trackContact(property.id, 'phone')}
-              className={cn(
-                'inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-mist text-[13px] font-semibold text-ink transition-colors hover:bg-ink hover:text-white',
-                !whatsapp && 'col-span-2',
-              )}
-              aria-label={`Call ${property.name}`}
-            >
-              <Phone className="h-4 w-4" /> Call
-            </a>
-          )}
-          {whatsapp && (
-            <a
-              href={waUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => trackContact(property.id, 'whatsapp')}
-              className={cn(
-                'inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#25D366] text-[13px] font-semibold text-white transition-colors hover:bg-[#1ebe5b]',
-                !phone && 'col-span-2',
-              )}
-              aria-label={`WhatsApp ${property.name}`}
-            >
-              <WhatsAppIcon className="h-4 w-4" /> WhatsApp
-            </a>
-          )}
+      {/* ── Book ── owner numbers stay hidden until a booking is confirmed. */}
+      {!closed && (
+        <div className={cn('relative z-20', responsive ? 'col-span-2 sm:mt-2' : 'mt-2')}>
+          <Link
+            href={href}
+            className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-primary/[0.08] text-[13.5px] font-semibold text-primary transition-colors hover:bg-primary hover:text-white"
+            aria-label={`Check dates and book ${property.name}`}
+          >
+            <CalendarDays className="h-4 w-4" /> Check dates &amp; book
+          </Link>
         </div>
       )}
     </article>

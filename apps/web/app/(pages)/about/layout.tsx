@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata("about", {
     title: `About Us – Pakistan's Guest House Directory`,
     description:
-      "Who we are: Pakistan's guest house directory, where travellers compare guest houses by city and area and book directly with the owner — no booking fee.",
+      "GuestHouse.com.pk lets you see free dates and nightly prices of guest houses across Pakistan and book online; the owner confirms and you pay them directly.",
     path: "/about",
     keywords: ["guest house directory pakistan", "book guest house pakistan", "guest houses pakistan"],
   });

@@ -226,7 +226,7 @@ export default function PropertiesListing({
                     </Link>
                   )}
                   {visibleAreas.map((a) => (
-                    <Link key={a.id} href={archivePath(city, a.slug)} className={chipClass(a.slug === areaSlug)} aria-current={a.slug === areaSlug ? 'page' : undefined}>
+                    <Link key={a.id || a.slug} href={archivePath(city, a.slug)} className={chipClass(a.slug === areaSlug)} aria-current={a.slug === areaSlug ? 'page' : undefined}>
                       {toTitleCase(a.name)}
                       {a.count > 0 && <span className={cn('text-[12px] tabular-nums', a.slug === areaSlug ? 'opacity-70' : 'text-slate-400')}>{a.count}</span>}
                     </Link>

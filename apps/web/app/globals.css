@@ -511,3 +511,7 @@ a[class*="footerAction"] {
 [data-sidebar="sidebar"] {
   --muted-foreground: color-mix(in srgb, white 60%, var(--brand-navy));
 }
+
+/* Horizontal chip/tab rows: scroll by swipe, no grey bar. */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

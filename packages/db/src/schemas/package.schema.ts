@@ -68,6 +68,14 @@ export class Package {
    */
   @Prop({ default: true })
   profilePage: boolean;
+
+  /** Share of each completed online stay billed to the owner at month end (0–30%). */
+  @Prop({ default: 0, min: 0, max: 30 })
+  commissionPercent: number;
+
+  /** New booking requests are confirmed at once when the listing has instant booking on. */
+  @Prop({ default: false })
+  instantBook: boolean;
 }
 
 export const PackageSchema = SchemaFactory.createForClass(Package);

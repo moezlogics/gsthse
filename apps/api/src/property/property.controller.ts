@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, Query, UseGuards, UseInterceptors, Request, Param, Patch, Delete, Put, UploadedFile, UnauthorizedException, BadRequestException, Header, Res, Logger } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Post, Query, UseGuards, UseInterceptors, Request, Param, Patch, Delete, Put, UploadedFile, UnauthorizedException, BadRequestException, ForbiddenException, Header, Res, Logger } from "@nestjs/common";
 import { AnyFilesInterceptor } from '@nestjs/platform-express';
 import { Response } from 'express';
 import { StorageService } from '@rent-ghar/storage/storage.service';
@@ -169,7 +169,8 @@ export class PropertyController {
     @Query('search') search?: string,
     @Query('amenities') amenities?: string,
     @Query('page') page?: string,
-    @Query('limit') limit?: string
+    @Query('limit') limit?: string,
+    @Query('boostedHome') boostedHome?: string,
   ) {
 
     try {
@@ -193,6 +194,7 @@ export class PropertyController {
       if (page) filters.page = Number(page);
       if (limit) filters.limit = Number(limit);
       if (city) filters.cityName = city; // Pass derived city name if explicit cityId is not enough
+      if (boostedHome === '1') filters.boostedHome = true;
 
 
 
@@ -345,6 +347,16 @@ export class PropertyController {
   @Header('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300')
   async findPropertyBySlug(@Param('slug') slug: string) {
     return await this.propertyService.findPropertyBySlug(slug)
+  }
+
+  /** The whole listing, numbers included, for its owner or an admin (the dashboard's edit form). */
+  @Get(':id/manage')
+  @UseGuards(JwtAuthGuard)
+  async findForOwner(@Param('id') id: string, @Request() req) {
+    const p: any = await this.propertyService.findPropertyByid(id, true);
+    const owner = String(p?.owner?._id ?? p?.owner ?? '');
+    if (req.user?.role !== 'ADMIN' && owner !== String(req.user?.userId)) throw new ForbiddenException('This is not your listing.');
+    return p;
   }
 
   // get property by id (must be after specific routes like 'all')

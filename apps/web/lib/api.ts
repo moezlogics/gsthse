@@ -318,8 +318,9 @@ export const propertyApi = {
   },
 
   // get property by id
+  /** The whole listing (numbers and booking settings included) — the owner's or an admin's dashboard. */
   getPropertyById: async (params: { id: string }) => {
-    const response = await api.get(`/properties/${params.id}`);
+    const response = await api.get(`/properties/${params.id}/manage`);
     return response.data;
   },
   /**

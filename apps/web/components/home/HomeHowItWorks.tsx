@@ -17,8 +17,8 @@ const JOURNEYS = {
     label: 'I need a stay',
     steps: [
       { icon: Search, title: 'Pick a city, area and budget', text: 'Every listing is a guest house, with its nightly price shown up front.' },
-      { icon: MessageCircle, title: 'Call or WhatsApp the owner', text: 'Check dates and rooms straight from the listing. No account needed.' },
-      { icon: Home, title: 'Confirm and check in', text: 'Agree the price with the guest house and pay them directly — no booking fee.' },
+      { icon: MessageCircle, title: 'Pick your dates and book', text: 'The calendar shows the free nights and the total. Send the booking in a minute.' },
+      { icon: Home, title: 'Owner confirms, you check in', text: 'Get the address and number with your confirmation, and pay the guest house directly — no booking fee.' },
     ],
     end: 'Enjoy your stay',
     cta: { href: '/guest-houses', label: 'Find a guest house' },
@@ -28,7 +28,7 @@ const JOURNEYS = {
     steps: [
       { icon: UserPlus, title: 'Make a free account', text: 'Guest house owners and managers — the first listing costs nothing.' },
       { icon: Camera, title: 'Add photos, rooms and price', text: 'Photos, rooms, nightly price, amenities and the map pin. A few minutes.' },
-      { icon: PhoneCall, title: 'Guests call you', text: 'Bookings come to your phone and WhatsApp. No commission.' },
+      { icon: PhoneCall, title: 'Guests book online', text: 'Requests reach your phone. Confirm in one tap; pay only on stays that happen.' },
     ],
     end: 'Rooms booked',
     cta: { href: '/dashboard/property/add-property', label: 'List my guest house free' },

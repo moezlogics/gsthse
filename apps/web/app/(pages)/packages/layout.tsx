@@ -7,7 +7,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata("packages", {
     title: "List Your Guest House – Plans & Pricing for Owners",
     description:
-      "List your guest house free, or choose a plan for more listings, featured placement and the Verified badge. Guests call you directly — no commission.",
+      "List your guest house free, or choose a plan for more listings, featured placement and the Verified badge. Commission only on completed stays, and none on Business and Group.",
     path: "/packages",
     keywords: [
       "list guest house pakistan",

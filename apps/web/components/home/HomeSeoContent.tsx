@@ -34,8 +34,8 @@ export default function HomeSeoContent({ cities }: { cities: CityStory[] }) {
                   amenities and its place on the map, so you can compare before you call.
                 </p>
                 <p>
-                  When you find one you like, call or WhatsApp the guest house straight from its page to check the dates and agree the
-                  price. There is no booking fee and no middleman: you pay the guest house for your stay.
+                  When you find one you like, pick your dates on its calendar — it shows the free nights and the total — and send the
+                  booking. The owner confirms it, and you pay the guest house directly. There is no booking fee.
                 </p>
               </div>
 
@@ -51,7 +51,7 @@ export default function HomeSeoContent({ cities }: { cities: CityStory[] }) {
 
               <h3 className="mt-7 text-[17px] font-bold text-ink">Own a guest house?</h3>
               <p className="mt-2 text-[15px] leading-relaxed text-slate-600">
-                List it free and guests call and WhatsApp you directly — we take no commission on your bookings. Owners with more than one
+                List it free and take bookings online: guests send a request, you confirm in one tap, and commission is charged only on completed stays. Owners with more than one
                 guest house can choose a <Link href="/packages" className="font-semibold text-primary hover:underline">plan</Link> for more
                 listings and featured placement.{' '}
                 <Link href="/dashboard/property/add-property" className="font-semibold text-primary hover:underline">

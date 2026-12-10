@@ -904,6 +904,9 @@ export default function AddProperty() {
                 <p className="text-xs text-gray-500 mt-1">
                   If empty, contact number will be used for WhatsApp.
                 </p>
+                <p className="text-xs text-gray-500 mt-1">
+                  Guests see your numbers with their confirmed booking, not on the listing — so bookings come through the site.
+                </p>
               </div>
             </div>
 

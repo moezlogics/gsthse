@@ -49,6 +49,10 @@ interface CheckoutDialogProps {
   onClose: () => void;
   /** Called after a successful submission, so the caller can reload. */
   onSubmitted?: () => void;
+  /** Send the proof somewhere other than a plan invoice (boosts, commission). */
+  onPay?: (data: { proofUrl: string; method: string; note: string }) => Promise<unknown>;
+  /** What happens after verification, shown once submitted. */
+  doneText?: string;
 }
 
 const TYPE_ICON: Record<string, typeof Smartphone> = {
@@ -62,6 +66,8 @@ export function CheckoutDialog({
   invoice,
   onClose,
   onSubmitted,
+  onPay,
+  doneText,
 }: CheckoutDialogProps) {
   const [methods, setMethods] = useState<PaymentMethodRecord[]>([]);
   const [loadingMethods, setLoadingMethods] = useState(true);
@@ -113,11 +119,13 @@ export function CheckoutDialog({
 
     try {
       setBusy(true);
-      await subscriptionApi.submitPayment(invoice._id, {
-        paymentScreenshotUrl: screenshot,
-        paymentMethod: method,
-        paymentNote: note,
-      });
+      if (onPay) await onPay({ proofUrl: screenshot, method, note });
+      else
+        await subscriptionApi.submitPayment(invoice._id, {
+          paymentScreenshotUrl: screenshot,
+          paymentMethod: method,
+          paymentNote: note,
+        });
       setDone(true);
       onSubmitted?.();
       setTimeout(onClose, 2200);
@@ -178,8 +186,8 @@ export function CheckoutDialog({
             </div>
             <p className="font-semibold">Payment submitted</p>
             <p className="max-w-xs text-sm text-muted-foreground">
-              Your plan activates as soon as an admin verifies the payment —
-              usually the same day.
+              {doneText ??
+                "Your plan activates as soon as an admin verifies the payment — usually the same day."}
             </p>
           </div>
         ) : (
@@ -321,7 +329,7 @@ export function CheckoutDialog({
 
             <p className="text-center text-xs text-muted-foreground">
               Nothing is charged automatically. An admin checks the screenshot
-              and activates your plan.
+              {onPay ? " and confirms it." : " and activates your plan."}
             </p>
           </>
         )}

@@ -1,16 +1,18 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BarChart3,
+  BellRing,
   Building2,
-  Images,
+  CalendarDays,
   LayoutDashboard,
   Plus,
   type LucideIcon,
 } from "lucide-react";
 
+import { bookingApi } from "@/lib/booking";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,8 +23,9 @@ import { cn } from "@/lib/utils";
  * hamburger, a wait for the sheet, then the real tap. These are the five
  * things an agent does, one tap each, always on screen.
  *
- * Admin-only sections are deliberately absent: they stay in the sidebar, which
- * is still there. This bar is the agent's path through the dashboard.
+ * For a guest house owner the daily work is answering requests and keeping
+ * the calendar right, so Bookings (with a count of waiting requests) and
+ * Calendar sit here; Insights and Media stay in the sidebar.
  */
 
 interface Tab {
@@ -36,35 +39,36 @@ interface Tab {
 
 const TABS: Tab[] = [
   { key: "home", label: "Home", href: "/dashboard", icon: LayoutDashboard },
-  {
-    key: "listings",
-    label: "Listings",
-    href: "/dashboard/property",
-    icon: Building2,
-  },
+  { key: "bookings", label: "Bookings", href: "/dashboard/bookings", icon: BellRing },
   {
     key: "add",
     label: "Add",
     href: "/dashboard/property/add-property",
     icon: Plus,
   },
-  { key: "insights", label: "Insights", href: "/dashboard/insights", icon: BarChart3 },
+  { key: "calendar", label: "Calendar", href: "/dashboard/calendar", icon: CalendarDays },
   {
-    key: "media",
-    label: "Media",
-    href: "/dashboard/images-gallery",
-    icon: Images,
+    key: "listings",
+    label: "Listings",
+    href: "/dashboard/property",
+    icon: Building2,
   },
 ];
 
 export default function DashboardMobileTabs() {
   const pathname = usePathname() || "";
+  const [requests, setRequests] = useState(0);
+
+  // Waiting requests, refreshed on every move so the badge clears once answered.
+  useEffect(() => {
+    bookingApi.stats().then((s) => setRequests(s.requests || 0)).catch(() => undefined);
+  }, [pathname]);
 
   const active = (() => {
     if (pathname.startsWith("/dashboard/property/add-property")) return "add";
     if (pathname.startsWith("/dashboard/property")) return "listings";
-    if (pathname.startsWith("/dashboard/insights")) return "insights";
-    if (pathname.startsWith("/dashboard/images-gallery")) return "media";
+    if (pathname.startsWith("/dashboard/bookings")) return "bookings";
+    if (pathname.startsWith("/dashboard/calendar")) return "calendar";
     if (pathname === "/dashboard") return "home";
     return "";
   })();
@@ -118,7 +122,14 @@ export default function DashboardMobileTabs() {
                 className="absolute left-1/2 top-0 h-[3px] w-6 -translate-x-1/2 rounded-b-[3px] bg-primary"
               />
             )}
-            <Icon className="h-[19px] w-[19px]" strokeWidth={on ? 2.2 : 1.9} />
+            <span className="relative">
+              <Icon className="h-[19px] w-[19px]" strokeWidth={on ? 2.2 : 1.9} />
+              {tab.key === "bookings" && requests > 0 && (
+                <span className="absolute -right-2.5 -top-1.5 min-w-[17px] rounded-full bg-rose-500 px-1 text-center text-[10px] font-bold leading-[17px] text-white">
+                  {requests > 9 ? "9+" : requests}
+                </span>
+              )}
+            </span>
             <span
               className={cn(
                 "max-w-full truncate text-[10px] leading-tight",

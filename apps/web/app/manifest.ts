@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'GuestHouse.com.pk – Guest Houses in Pakistan',
     short_name: 'GuestHouse',
-    description: 'Find guest houses across Pakistan: nightly rates, photos and amenities, and call or WhatsApp the owner directly.',
+    description: 'Book guest houses across Pakistan: free dates, nightly rates and photos, confirmed by the owner.',
     start_url: '/',
     scope: '/',
     display: 'standalone',

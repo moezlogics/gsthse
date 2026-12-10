@@ -35,8 +35,8 @@ export function archiveFaq({
   items.push({
     q: `How much does a guest house in ${place} cost per night?`,
     a: minPrice > 0
-      ? `Guest houses in ${place} on GuestHouse.com.pk start from ${rs(minPrice)} per night. The price depends on the area, the room and the season — each listing shows its own nightly rate, and you settle the final price directly with the owner.`
-      : `Each guest house in ${place} shows its own nightly rate on its page. Prices depend on the area, the room and the season, and you settle the final price directly with the owner.`,
+      ? `Guest houses in ${place} on GuestHouse.com.pk start from ${rs(minPrice)} per night. The price depends on the area, the room and the season — each listing shows its own nightly rate, and the full total is shown before you book.`
+      : `Each guest house in ${place} shows its own nightly rate on its page. Prices depend on the area, the room and the season, and the full total is shown before you book.`,
   });
   if (total > 0) {
     items.push({
@@ -53,7 +53,7 @@ export function archiveFaq({
   }
   items.push({
     q: `How do I book a guest house in ${place}?`,
-    a: `Open the guest house you like and call or WhatsApp the owner from its page to check availability and confirm your stay. GuestHouse.com.pk charges guests no booking fee.`,
+    a: `Open the guest house you like, choose your dates on its calendar to see the free nights and the total, and send the booking. The owner confirms it (some instantly), and you pay them directly — GuestHouse.com.pk charges guests no booking fee.`,
   });
   items.push({
     q: `Are there family guest houses in ${place}?`,

@@ -8,6 +8,7 @@
 
 /** Groups a person can switch off in Dashboard → Notifications. */
 export const PUSH_CATEGORIES: Record<string, { label: string; hint: string; adminOnly?: boolean }> = {
+  bookings: { label: 'Bookings', hint: 'New requests and changes for your guest houses; answers to your own bookings' },
   listings: { label: 'My listings', hint: 'Approved, needs changes, expiring, expired, views' },
   reviews: { label: 'Reviews', hint: 'New reviews of you, and replies to reviews you wrote' },
   plan: { label: 'Plan & payments', hint: 'Payment approved, plan ending or ended' },
@@ -29,6 +30,42 @@ export interface AutoDef {
 }
 
 export const AUTO_TYPES: Record<string, AutoDef> = {
+  booking_request: {
+    category: 'bookings', label: 'New booking request', to: 'Owners', immediate: true,
+    vars: ['guest', 'dates', 'total', 'listing'], title: 'New booking request · {listing}', body: '{guest} · {dates} · {total}. Tap to confirm or decline.',
+  },
+  booking_instant: {
+    category: 'bookings', label: 'New instant booking', to: 'Owners', immediate: true,
+    vars: ['guest', 'dates', 'total', 'listing'], title: 'New booking · {listing}', body: '{guest} booked {dates} · {total}. Confirmed automatically.',
+  },
+  booking_cancelled: {
+    category: 'bookings', label: 'Guest cancelled', to: 'Owners', immediate: true,
+    vars: ['guest', 'dates', 'listing'], title: 'Booking cancelled · {listing}', body: '{guest} cancelled {dates}. The nights are free again.',
+  },
+  booking_advance: {
+    category: 'bookings', label: 'Advance payment sent', to: 'Owners', immediate: true,
+    vars: ['guest', 'amount', 'listing'], title: 'Advance sent · {listing}', body: '{guest} sent {amount}. Check your account, then mark it received.',
+  },
+  booking_confirmed: {
+    category: 'bookings', label: 'Your booking is confirmed', to: 'Guests', immediate: true,
+    vars: ['listing', 'dates'], title: 'Booking confirmed · {listing}', body: '{dates}. Tap for the address and the owner’s number.',
+  },
+  billing_invoice: {
+    category: 'plan', label: 'Commission invoice issued', to: 'Owners', immediate: false,
+    vars: ['number', 'amount', 'due'], title: 'Invoice {number}: Rs {amount}', body: 'Last month’s commission is due by {due}. Pay from Dashboard → Billing.',
+  },
+  billing_paid: {
+    category: 'plan', label: 'Payment verified', to: 'Owners', immediate: true,
+    vars: ['number', 'what'], title: 'Payment received', body: '{what}',
+  },
+  billing_rejected: {
+    category: 'plan', label: 'Payment not verified', to: 'Owners', immediate: true,
+    vars: ['number', 'reason'], title: 'Invoice {number}: payment not found', body: '{reason}',
+  },
+  booking_declined: {
+    category: 'bookings', label: 'Booking not accepted', to: 'Guests', immediate: true,
+    vars: ['listing', 'dates'], title: 'Not available · {listing}', body: 'The owner could not take {dates}. Tap to find another guest house.',
+  },
   listing_live: {
     category: 'listings', label: 'Listing approved', to: 'Agents', immediate: true,
     vars: ['listing'], title: 'Your listing is live', body: '{listing} is now on {site} for guests to see.',
@@ -288,7 +325,7 @@ export function quietUntil(cfg: PushConfig, now = new Date()): Date | null {
 /** Ready-made campaigns the admin starts from (and edits). */
 export const CAMPAIGN_TEMPLATES: { id: string; name: string; title: string; body: string; url: string; who: string; hint: string }[] = [
   { id: 'new-listings', name: 'New guest houses this week', title: 'New guest houses listed this week', body: 'Fresh guest houses just listed on {site} — compare nightly rates and book direct.', url: '/guest-houses', who: 'tenants', hint: 'For guests and visitors' },
-  { id: 'post-free', name: 'List your guest house free', title: 'Own a guest house? List it free', body: 'Add your guest house to {site} in a few minutes — guests call and WhatsApp you directly, no commission.', url: '/dashboard/property/add-property', who: 'all', hint: 'Gets owners to list' },
+  { id: 'post-free', name: 'List your guest house free', title: 'Own a guest house? List it free', body: 'Add your guest house to {site} in a few minutes — take bookings online and confirm them in one tap.', url: '/dashboard/property/add-property', who: 'all', hint: 'Gets owners to list' },
   { id: 'plan-offer', name: 'Plan offer for owners', title: 'Get up to 3x more views on your guest house', body: 'Feature your guest house and get the Verified badge. See the plans on {site}.', url: '/packages', who: 'free', hint: 'For owners on the Free plan' },
   { id: 'renew', name: 'Renew expired listings', title: 'Guests are still searching', body: 'Renew your expired guest house listing for free and get back in front of them.', url: '/dashboard/property', who: 'agents', hint: 'For owners' },
   { id: 'weekend', name: 'Weekend getaway', title: 'Planning a trip this weekend?', body: 'Find a guest house in Murree, Islamabad, Lahore and more on {site} — no booking fee.', url: '/guest-houses', who: 'all', hint: 'Travel demand before weekends and holidays' },

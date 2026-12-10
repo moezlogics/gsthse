@@ -50,6 +50,9 @@ export class ListingExpiryService implements OnApplicationBootstrap, OnModuleDes
   }
 
   async run() {
+    // Since online booking (with commission on the Free plan), Free listings
+    // stay live: an expiring guest house would only lose its owner bookings.
+    if ((process.env.LISTING_EXPIRY ?? 'off').toLowerCase() !== 'on') return null;
     if (this.running) return null;
     this.running = true;
     try {

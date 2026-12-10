@@ -18,6 +18,9 @@ export interface PlanBenefits {
   highlight: boolean;
   profilePage: boolean;
   teamMembers: string;
+  /** Online booking: commission on completed stays, and instant booking. */
+  instantBook: boolean;
+  commissionPercent: string;
 }
 
 export const EMPTY_BENEFITS: PlanBenefits = {
@@ -29,6 +32,8 @@ export const EMPTY_BENEFITS: PlanBenefits = {
   highlight: false,
   profilePage: true,
   teamMembers: "0",
+  instantBook: false,
+  commissionPercent: "10",
 };
 
 export function benefitsFrom(pkg: Partial<Record<keyof PlanBenefits, unknown>>): PlanBenefits {
@@ -42,14 +47,21 @@ export function benefitsFrom(pkg: Partial<Record<keyof PlanBenefits, unknown>>):
     // Older packages have no value: the profile page was always there.
     profilePage: pkg.profilePage !== false,
     teamMembers: String(Number(pkg.teamMembers) || 0),
+    instantBook: Boolean(pkg.instantBook),
+    commissionPercent: String(pkg.commissionPercent ?? 10),
   };
 }
 
 export function benefitsDto(b: PlanBenefits) {
-  return { ...b, teamMembers: Math.max(0, Math.min(100, parseInt(b.teamMembers) || 0)) };
+  return {
+    ...b,
+    teamMembers: Math.max(0, Math.min(100, parseInt(b.teamMembers) || 0)),
+    commissionPercent: Math.max(0, Math.min(30, Number(b.commissionPercent) || 0)),
+  };
 }
 
-const TOGGLES: { key: Exclude<keyof PlanBenefits, "teamMembers">; label: string; hint: string }[] = [
+const TOGGLES: { key: Exclude<keyof PlanBenefits, "teamMembers" | "commissionPercent">; label: string; hint: string }[] = [
+  { key: "instantBook", label: "Instant booking", hint: "Owners may let guests book without waiting for a reply." },
   { key: "verifiedBadge", label: "Verified badge", hint: "On the profile, every listing and every listing card." },
   { key: "autoPublish", label: "Instant publishing", hint: "New listings go live without waiting for review." },
   { key: "spotlight", label: "Spotlight", hint: "Placed first among featured guest houses." },
@@ -72,6 +84,20 @@ export function PlanBenefitsFields({ value, onChange }: { value: PlanBenefits; o
             <Switch checked={value[key]} onCheckedChange={(v) => onChange({ ...value, [key]: v })} />
           </label>
         ))}
+        <label className="flex items-start justify-between gap-3 rounded-lg border p-3">
+          <span>
+            <span className="block text-sm font-medium">Commission %</span>
+            <span className="block text-xs text-muted-foreground">Charged on completed online stays, billed monthly (0 = none).</span>
+          </span>
+          <Input
+            type="number"
+            min={0}
+            max={30}
+            className="w-20"
+            value={value.commissionPercent}
+            onChange={(e) => onChange({ ...value, commissionPercent: e.target.value })}
+          />
+        </label>
         <label className="flex items-start justify-between gap-3 rounded-lg border p-3">
           <span>
             <span className="block text-sm font-medium">Agent accounts</span>

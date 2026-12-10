@@ -23,14 +23,18 @@ interface FeaturedSectionProps {
   initialProperties?: Property[];
   /** How many to show (Settings → General → Homepage). */
   count?: number;
+  title?: string;
+  description?: string;
+  /** Show only what was passed in (the boosted row): no fetch of the latest when empty. */
+  onlyGiven?: boolean;
 }
 
-export default function FeaturedSection({ initialProperties, count = 8 }: FeaturedSectionProps) {
+export default function FeaturedSection({ initialProperties, count = 8, title = 'Newly listed', description = 'The latest guest houses on the site', onlyGiven = false }: FeaturedSectionProps) {
   const [properties, setProperties] = useState<Property[]>(initialProperties ?? []);
   const [loading, setLoading] = useState(!initialProperties || initialProperties.length === 0);
 
   useEffect(() => {
-    if (initialProperties && initialProperties.length > 0) return;
+    if (onlyGiven || (initialProperties && initialProperties.length > 0)) return;
 
     let cancelled = false;
     (async () => {
@@ -50,7 +54,7 @@ export default function FeaturedSection({ initialProperties, count = 8 }: Featur
     return () => {
       cancelled = true;
     };
-  }, [initialProperties]);
+  }, [initialProperties, onlyGiven]);
 
   if (!loading && properties.length === 0) return null;
 
@@ -58,8 +62,8 @@ export default function FeaturedSection({ initialProperties, count = 8 }: Featur
     <section className="py-5 sm:py-8">
       <div className="container mx-auto px-3 sm:px-4">
         <SectionHeading
-          title="Newly listed"
-          description="The latest guest houses on the site"
+          title={title}
+          description={description}
           action={
             <Link
               href="/guest-houses"

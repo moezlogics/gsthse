@@ -52,6 +52,59 @@ export class Property extends Document {
   @Prop({ type: String, default: '' })
   checkOutTime?: string
 
+  /* ── Online booking (see booking.schema.ts) ── */
+
+  /** Guests can book online. Off: the page shows "not taking online bookings" (admin switch). */
+  @Prop({ type: Boolean, default: true })
+  bookingEnabled?: boolean
+
+  /** Confirmed at once, without the owner's answer. */
+  @Prop({ type: Boolean, default: false })
+  instantBook?: boolean
+
+  @Prop({ type: Number, default: 1 })
+  minNights?: number
+
+  /** Friday and Saturday nights (0 = the normal price). */
+  @Prop({ type: Number, default: 0 })
+  weekendPrice?: number
+
+  /** Once per stay. */
+  @Prop({ type: Number, default: 0 })
+  cleaningFee?: number
+
+  /** 'none' | 'optional' | 'required' — an advance paid to the owner's own account. */
+  @Prop({ type: String, default: 'none' })
+  advanceMode?: string
+
+  @Prop({ type: Number, default: 25 })
+  advancePercent?: number
+
+  /** Where guests send an advance: the owner's own accounts. */
+  @Prop({
+    type: [{ kind: String, title: String, number: String, bank: String }],
+    default: [],
+  })
+  payoutAccounts?: { kind: string; title: string; number: string; bank?: string }[]
+
+  /** Hours the owner has to answer a request before it lapses. */
+  @Prop({ type: Number, default: 12 })
+  responseHours?: number
+
+  /** Secret part of this listing's calendar export (iCal) link. */
+  @Prop({ type: String, default: undefined, select: false })
+  icalToken?: string
+
+  /** Calendars on other sites (Airbnb, Booking.com…) whose bookings block nights here. */
+  @Prop({
+    type: [{ label: String, url: String, lastSyncAt: Date, lastError: String, events: Number }],
+    default: [],
+  })
+  icalFeeds?: { _id?: Types.ObjectId; label: string; url: string; lastSyncAt?: Date; lastError?: string; events?: number }[]
+
+  @Prop({ type: Number, default: 0 })
+  bookingsCount?: number
+
   @Prop({ type: Number, default: 0 })
   marla?: number
 
@@ -149,7 +202,15 @@ export class Property extends Document {
    * back automatically). Empty on listings featured before this was kept.
    */
   @Prop({ type: String, default: undefined })
-  featuredBy?: 'owner' | 'admin'
+  featuredBy?: 'owner' | 'admin' | 'boost'
+
+  /** A paid "top of city" boost runs until then (featuredBy 'boost'). */
+  @Prop({ type: Date, default: undefined })
+  boostTopUntil?: Date
+
+  /** A paid homepage boost runs until then. */
+  @Prop({ type: Date, default: undefined, index: true })
+  boostHomeUntil?: Date
 
   /**
    * 'expired': a listing on the Free plan whose month ran out (see expiresAt).

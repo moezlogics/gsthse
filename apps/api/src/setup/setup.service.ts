@@ -78,6 +78,7 @@ export class SetupService implements OnApplicationBootstrap {
     await this.job('plans-v3', () => this.plansV3());
     await this.job('plans-v4-profile', () => this.plansProfile());
     await this.job('static-pages-v2', () => this.staticPagesV2());
+    await this.job('booking-plans-v1', () => this.bookingPlans());
   }
 
   /** The profile page as a plan benefit: on for the paid plans, off for Free — only where nobody has set it yet. */
@@ -172,5 +173,29 @@ export class SetupService implements OnApplicationBootstrap {
     const slugs = [...created, ...refreshed];
     void this.revalidate.revalidate({ tags: ['pages', ...slugs.map((s) => `page:slug:${s}`)], paths: slugs.map((s) => `/${s}`) });
     return { created, refreshed };
+  }
+
+  /**
+   * booking-plans-v1 — online booking arrives: each plan gets its commission
+   * and instant-booking switch and the new benefits list (prices and
+   * listing limits untouched). Free listings no longer expire after a month
+   * (they earn commission), so expired ones are put back live.
+   */
+  private async bookingPlans() {
+    const updated: string[] = [];
+    for (const pkg of await this.packages.find().exec()) {
+      const key = String(pkg.name).trim().toLowerCase();
+      const benefits = PLAN_BENEFITS[key] ?? (Number((pkg as any).price ?? 0) <= 0 ? PLAN_BENEFITS.free : undefined);
+      if (!benefits) continue;
+      Object.assign(pkg, benefits.perks, { features: benefits.features });
+      if (benefits.description) pkg.description = benefits.description;
+      await pkg.save();
+      updated.push(pkg.name);
+    }
+    const props = this.connection.collection('properties');
+    const revived = await props.updateMany({ status: 'expired' }, { $set: { status: 'approved' }, $unset: { expiresAt: 1 } });
+    await props.updateMany({ status: 'approved', expiresAt: { $exists: true } }, { $unset: { expiresAt: 1 } });
+    void this.revalidate.revalidate({ tags: ['packages', 'properties'], paths: ['/', '/packages'] });
+    return { updated, revived: revived.modifiedCount };
   }
 }

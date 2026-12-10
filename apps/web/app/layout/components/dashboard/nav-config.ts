@@ -103,6 +103,26 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
+    label: "Bookings",
+    entries: [
+      {
+        title: "Bookings",
+        href: "/dashboard/bookings",
+        keywords: ["requests", "reservations", "guests", "confirm", "arrivals"],
+      },
+      {
+        title: "Calendar",
+        href: "/dashboard/calendar",
+        keywords: ["availability", "close dates", "prices", "airbnb", "booking.com", "ical", "sync", "instant booking", "advance"],
+      },
+      {
+        title: "Billing",
+        href: "/dashboard/billing",
+        keywords: ["commission", "invoices", "boost", "pay", "payments"],
+      },
+    ],
+  },
+  {
     label: "Guest Houses",
     entries: [
       {

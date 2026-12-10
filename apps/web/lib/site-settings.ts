@@ -85,9 +85,9 @@ export interface SiteSettings extends AdSettings, NotifySettings {
 export const DEFAULT_PRIMARY = '#3346d3';
 export const DEFAULT_DARK = '#16204a';
 export const DEFAULT_PRICE_TAG = '#f5a524';
-export const DEFAULT_HERO_TITLE = 'Guest houses across Pakistan, one call away';
+export const DEFAULT_HERO_TITLE = 'Guest houses across Pakistan, booked in a minute';
 export const DEFAULT_HERO_SUBTITLE =
-  'Compare nightly rates, photos and amenities — then call or WhatsApp the guest house directly. No booking fee.';
+  'Compare nightly rates, photos and amenities, then book online in a minute. No booking fee.';
 /** A bright guest room — Unsplash (free licence). */
 export const DEFAULT_HERO_IMAGE =
   'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1920&q=70&auto=format&fit=crop';
@@ -97,7 +97,7 @@ export const DEFAULT_EMAIL = 'info@guesthouse.com.pk';
 /** No analytics until the admin adds a Google Analytics ID in Settings. */
 export const DEFAULT_GA_ID = '';
 export const DEFAULT_FOOTER_ABOUT =
-  'GuestHouse.com.pk is Pakistan’s guest house directory: compare guest houses by city and area, see real photos and nightly rates, and book directly with the owner.';
+  'GuestHouse.com.pk is Pakistan’s guest house directory: compare guest houses by city and area, see real photos and nightly rates, and book online with no booking fee.';
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   primaryColor: '',
@@ -160,9 +160,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
 
 /** Social links the footer shows until the admin enters their own. */
 export const DEFAULT_SOCIALS: [string, string][] = [];
-export const DEFAULT_SEO_TITLE = 'Guest Houses in Pakistan – Book Direct, No Booking Fee';
+export const DEFAULT_SEO_TITLE = 'Book Guest Houses in Pakistan Online – No Booking Fee';
 export const DEFAULT_SEO_DESCRIPTION =
-  'Guest houses in Lahore, Islamabad, Karachi, Murree and across Pakistan. Compare nightly rates, photos and amenities, then call or WhatsApp the owner.';
+  'Guest houses in Lahore, Islamabad, Karachi, Murree and across Pakistan. Compare nightly rates, photos and amenities, then book online with no booking fee.';
 export const DEFAULT_TAGLINE = 'Guest houses only — for travellers, families and guest house owners across Pakistan.';
 export const DEFAULT_COPYRIGHT = '© {year} GuestHouse.com.pk. All rights reserved.';
 

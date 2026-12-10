@@ -97,7 +97,7 @@ const Footer = async () => {
           <div className="max-w-lg">
             <p className="font-display text-[22px] leading-tight sm:text-[26px]">Own a guest house?</p>
             <p className="mt-1.5 text-[14px] leading-relaxed text-white/70">
-              List it free. Guests call and WhatsApp you directly — no commission on your bookings.
+              List it free and take bookings online. Requests reach your phone, you confirm in one tap, and you only pay on stays that happen.
             </p>
           </div>
           <Link

@@ -148,7 +148,15 @@ export class PropertyService {
 
     /** Fields a results card never shows — left out of list responses. */
     static readonly LIST_EXCLUDE =
-      '-description -moderationScore -moderationReasons -moderationSource -autoPublished -subscriptionId -sourceUrl -sourceOwnerName -sourceOwnerPhone -sourceOwnerWhatsapp -sourceOwnerProfileUrl -__v';
+      '-description -moderationScore -moderationReasons -moderationSource -autoPublished -subscriptionId -sourceUrl -sourceOwnerName -sourceOwnerPhone -sourceOwnerWhatsapp -sourceOwnerProfileUrl -contactNumber -whatsappNumber -payoutAccounts -icalFeeds -__v';
+
+    /**
+     * What a visitor never sees on a listing: the owner's numbers and payout
+     * accounts (guests book online; the number comes with the confirmed
+     * booking), the calendar links and the moderation and source fields.
+     */
+    static readonly PUBLIC_EXCLUDE =
+      '-sourceUrl -sourceOwnerName -sourceOwnerPhone -sourceOwnerWhatsapp -sourceOwnerProfileUrl -contactNumber -whatsappNumber -payoutAccounts -icalFeeds -moderationScore -moderationReasons -moderationSource';
 
     static escapeRegex(value: string): string {
       return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -835,6 +843,9 @@ export class PropertyService {
             }
           }
 
+          // The homepage's "Featured guest houses": listings with a running homepage boost.
+          if (filters?.boostedHome) query.boostHomeUntil = { $gt: new Date() };
+
           // Type Filter
           if (filters?.type && filters.type !== 'all') {
              // Case-insensitive match for property type
@@ -969,7 +980,7 @@ export class PropertyService {
             if (!visible.includes(String(filters.ownerId))) return null;
             query.owner = { $in: AgencyService.anyIds([String(filters.ownerId)]) };
           } else {
-            query.owner = visible.length === 1 ? userId : { $in: AgencyService.anyIds(visible) };
+            query.owner = { $in: AgencyService.anyIds(visible) }; // owner is stored as ObjectId or string
           }
         } else if (filters.ownerId) {
           if (!this.isValidObjectId(filters.ownerId)) return null;
@@ -1372,8 +1383,13 @@ export class PropertyService {
         };
       }
 
-      async findPropertyByid(id: string) {
-        const property = await this.propertyModel.findById(id).exec();
+      /**
+       * One listing by id. The public answer leaves out the owner's numbers
+       * and private fields; `full` (the owner or an admin, from the
+       * dashboard) gets everything.
+       */
+      async findPropertyByid(id: string, full = false) {
+        const property = await (full ? this.propertyModel.findById(id) : this.propertyModel.findById(id).select(PropertyService.PUBLIC_EXCLUDE)).exec();
         if (!property) {
           throw new NotFoundException(`Property with ID ${id} not found`)
         }
@@ -1423,7 +1439,7 @@ export class PropertyService {
         let property = await this.propertyModel
           // An expired listing's page still answers (with a notice): the URL may be ranked.
           .findOne({ slug: normalizedSlug, status: { $in: ['approved', 'expired'] } })
-          .select('-sourceUrl -sourceOwnerName -sourceOwnerPhone -sourceOwnerWhatsapp -sourceOwnerProfileUrl')
+          .select(PropertyService.PUBLIC_EXCLUDE)
           .exec();
         // A title + id address whose title part is out of date (the title was edited, or the
         // link was mistyped): the id finds the listing; the page redirects to its current address.
@@ -1431,7 +1447,7 @@ export class PropertyService {
         if (!property && idPart) {
           const byId = await this.propertyModel
             .findOne({ _id: new Types.ObjectId(idPart), status: { $in: ['approved', 'expired'] } })
-            .select('-sourceUrl -sourceOwnerName -sourceOwnerPhone -sourceOwnerWhatsapp -sourceOwnerProfileUrl')
+            .select(PropertyService.PUBLIC_EXCLUDE)
             .exec();
           if (byId && PropertyService.hasIdSlug(byId.slug, byId._id)) property = byId;
         }

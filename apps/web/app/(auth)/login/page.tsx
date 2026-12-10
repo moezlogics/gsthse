@@ -123,6 +123,12 @@ function LoginForm() {
         </CardHeader>
 
         <CardContent className="space-y-5">
+          {searchParams.get('reset') === '1' && (
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+              Password changed. Sign in with your new password.
+            </div>
+          )}
+
           {googleFailed && (
             <div className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -176,12 +182,12 @@ function LoginForm() {
                       </>
                     )}
                   </button>
-                  <a
-                    href="/forgot-password"
+                  <Link
+                    href={`/forgot-password${form.watch('email') ? `?email=${encodeURIComponent(form.watch('email'))}` : ''}`}
                     className="text-sm text-primary hover:underline"
                   >
                     Forgot password?
-                  </a>
+                  </Link>
                 </div>
               </div>
               <Input
@@ -223,8 +229,8 @@ function LoginForm() {
           <div className="w-full rounded-lg border bg-muted/40 p-4">
             <p className="font-medium text-foreground">New here?</p>
             <p className="mt-0.5 text-xs">
-              Browsing and contacting agents needs no account. Create one to
-              list a property of your own.
+              A free account lets you book a stay and keep your trips in one
+              place, or list your own guest house.
             </p>
             <Button variant="outline" className="mt-3 h-11 w-full" asChild>
               <Link href={registerUrl(safeNextUrl(nextPath, '/dashboard'))}>

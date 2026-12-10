@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client'
+import BookingWidget from '@/components/booking/BookingWidget';
 import { useCallback, useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
@@ -127,11 +128,12 @@ const PropertyDetail = ({ slug, initialProperty }: { slug?: string; initialPrope
    */
   const [numberShown, setNumberShown] = useState(false);
 
-  const contactPhone = property?.contactNumber || site.phone;
-  const contactWhatsapp = property?.whatsappNumber || property?.contactNumber || site.whatsapp;
+  // Guests book online; the owner's number comes with the confirmed booking. Questions go to the site's own WhatsApp.
+  const contactPhone = site.phone;
+  const contactWhatsapp = site.whatsapp;
 
   const waLink = useCallback(() => {
-    const message = encodeURIComponent(`Assalam o Alaikum, I found your guest house on GuestHouse.com.pk and would like to check availability: ${property?.name ?? ''}\nLink: ${window.location.href}`);
+    const message = encodeURIComponent(`Assalam o Alaikum, I have a question about this guest house before booking: ${property?.name ?? ''}\nLink: ${window.location.href}`);
     return `https://wa.me/${waDigits(contactWhatsapp)}?text=${message}`;
   }, [property?.name, contactWhatsapp]);
 
@@ -537,10 +539,10 @@ const PropertyDetail = ({ slug, initialProperty }: { slug?: string; initialPrope
       text:
         property.checkInTime || property.checkOutTime
           ? [property.checkInTime && `Check-in from ${property.checkInTime}`, property.checkOutTime && `check-out by ${property.checkOutTime}`].filter(Boolean).join(', ') + '. Ask the host if you need to arrive early or leave late.'
-          : 'Ask the host for check-in and check-out times when you call.',
+          : 'The owner shares check-in and check-out times with your confirmed booking.',
     },
     { icon: IdCard, title: 'Bring your ID', text: 'Carry your CNIC (or passport). Most guest houses ask for it at check-in; couples may be asked for a Nikahnama.' },
-    { icon: Banknote, title: 'Paying', text: 'You pay the guest house directly. Confirm the room, dates and price on call or WhatsApp, and pay any advance only once you are sure.' },
+    { icon: Banknote, title: 'Paying', text: 'Book online and pay nothing now. Once the owner confirms, you pay them directly — at the guest house, or an advance to the account shown on your booking.' },
   ];
 
   const sectionTitle = 'text-[19px] font-bold tracking-tight text-ink sm:text-[21px]';
@@ -663,7 +665,7 @@ const PropertyDetail = ({ slug, initialProperty }: { slug?: string; initialPrope
                       <span className="text-[13px] text-slate-500"> / night</span>
                     </>
                   ) : (
-                    <span className="text-[15px] font-semibold">Call for rates</span>
+                    <span className="text-[15px] font-semibold">Price on request</span>
                   )}
                 </p>
                 <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-emerald-700">
@@ -763,7 +765,7 @@ const PropertyDetail = ({ slug, initialProperty }: { slug?: string; initialPrope
                     )}
                   </>
                 ) : (
-                  <p className="mt-3 text-[14px] text-slate-500">The host has not listed the amenities yet — ask on call or WhatsApp.</p>
+                  <p className="mt-3 text-[14px] text-slate-500">The owner has not listed the amenities yet — ask us on WhatsApp before you book.</p>
                 )}
               </section>
 
@@ -857,42 +859,14 @@ const PropertyDetail = ({ slug, initialProperty }: { slug?: string; initialPrope
               <div className="rounded-[24px] bg-white p-5 shadow-[0_24px_50px_-30px_rgba(22,32,74,0.45)] ring-1 ring-ink/[0.07]">
                 {closed ? (
                   <ClosedNotice />
-                ) : (
+                ) : backendProperty?._id ? (
                   <>
-                    <p className="text-ink">
-                      {hasPrice ? (
-                        <>
-                          <span className="text-[30px] font-bold tracking-tight">Rs {priceShort}</span>
-                          <span className="text-[14px] text-slate-500"> / night</span>
-                        </>
-                      ) : (
-                        <span className="text-[20px] font-bold">Call for rates</span>
-                      )}
-                    </p>
-                    <p className="mt-1 text-[13px] text-slate-500">
-                      {[hasPrice ? 'Starting price' : '', property.bedrooms > 0 ? `${property.bedrooms} rooms` : '', guests > 0 ? `up to ${guests} guests` : ''].filter(Boolean).join(' · ')}
-                    </p>
-                    {(property.checkInTime || property.checkOutTime) && (
-                      <div className="mt-4 grid grid-cols-2 overflow-hidden rounded-xl ring-1 ring-ink/10">
-                        <div className="border-r border-ink/10 px-3 py-2.5">
-                          <p className="text-[11.5px] font-semibold text-slate-500">Check-in</p>
-                          <p className="text-[14px] font-semibold text-ink">{property.checkInTime || 'Ask host'}</p>
-                        </div>
-                        <div className="px-3 py-2.5">
-                          <p className="text-[11.5px] font-semibold text-slate-500">Check-out</p>
-                          <p className="text-[14px] font-semibold text-ink">{property.checkOutTime || 'Ask host'}</p>
-                        </div>
-                      </div>
-                    )}
-                    <div className="mt-4 space-y-2">
-                      <CallButton full />
-                      <WhatsAppButton full />
-                    </div>
-                    <p className="mt-3 flex items-center justify-center gap-1.5 text-[12.5px] text-slate-500">
-                      <ShieldCheck className="h-4 w-4 text-emerald-600" /> No booking fee — you pay the guest house directly
-                    </p>
+                    <BookingWidget variant="card" propertyId={String(backendProperty._id)} slug={String(backendProperty.slug || resolvedSlug)} price={Number(backendProperty.price) || 0} />
+                    <button type="button" onClick={openWhatsApp} className="mt-3 inline-flex w-full items-center justify-center gap-1.5 text-[13px] font-semibold text-slate-600 hover:text-primary">
+                      <WaIcon className="h-4 w-4 text-[#25D366]" /> Questions before booking? WhatsApp us
+                    </button>
                   </>
-                )}
+                ) : null}
                 {agentName && (
                   <div className="mt-4 border-t border-ink/[0.06] pt-4">
                     <AgentCard />
@@ -941,16 +915,9 @@ const PropertyDetail = ({ slug, initialProperty }: { slug?: string; initialPrope
             )}
           </div>
         ) : (
-          <div className="flex items-center gap-2">
-            <div className="min-w-0 shrink-0 pr-1">
-              <p className="text-[17px] font-bold leading-none tracking-tight text-ink">{hasPrice ? `Rs ${priceShort}` : 'Ask rates'}</p>
-              <p className="mt-0.5 text-[11px] text-slate-500">{hasPrice ? 'per night' : 'call the host'}</p>
-            </div>
-            <div className="grid min-w-0 flex-1 grid-cols-2 gap-2">
-              <CallButton compact />
-              <WhatsAppButton compact />
-            </div>
-          </div>
+          backendProperty?._id ? (
+            <BookingWidget variant="bar" propertyId={String(backendProperty._id)} slug={String(backendProperty.slug || resolvedSlug)} price={Number(backendProperty.price) || 0} />
+          ) : null
         )}
       </div>
     </div>

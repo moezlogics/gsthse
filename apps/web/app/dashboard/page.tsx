@@ -1,5 +1,7 @@
 "use client";
 
+import BookingsGlance from "@/components/booking/BookingsGlance";
+
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,7 +16,7 @@ import {
   Layers,
   MapPin,
   Eye,
-  PhoneCall,
+  CalendarCheck,
   PlusCircle,
   RefreshCcw,
   Upload,
@@ -34,6 +36,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { propertyApi, userApi } from "@/lib/api";
+import { bookingApi } from "@/lib/booking";
 import type { BackendProperty } from "@/lib/types/property-utils";
 import { useAuth } from "@/context/auth-context";
 import {
@@ -92,7 +95,7 @@ interface QuickAction {
 
 const QUICK_ACTIONS: QuickAction[] = [
   {
-    label: "Add Property",
+    label: "Add guest house",
     href: "/dashboard/property/add-property",
     icon: PlusCircle,
   },
@@ -196,6 +199,8 @@ export default function DashboardOverview() {
   const [reach, setReach] = useState<{ views: number; contacts: number } | null>(
     null,
   );
+  /** Confirmed or completed stays this month (bookings replaced call/WhatsApp enquiries). */
+  const [monthStays, setMonthStays] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -244,6 +249,7 @@ export default function DashboardOverview() {
 
   useEffect(() => {
     void load();
+    bookingApi.stats().then((b) => setMonthStays(b.month.n)).catch(() => setMonthStays(null));
   }, [load]);
 
   // Admin-only side metric. Failure here must not blank out the whole page.
@@ -317,12 +323,12 @@ export default function DashboardOverview() {
       href: "/dashboard/insights",
     },
     {
-      label: "Enquiries",
-      value: (reach?.contacts ?? 0).toLocaleString("en-PK"),
-      icon: PhoneCall,
+      label: "Stays this month",
+      value: (monthStays ?? 0).toLocaleString("en-PK"),
+      icon: CalendarCheck,
       tone: "success",
-      hint: "Call and WhatsApp taps",
-      href: "/dashboard/insights",
+      hint: "Confirmed bookings",
+      href: "/dashboard/bookings?tab=upcoming",
     },
   );
 
@@ -376,11 +382,13 @@ export default function DashboardOverview() {
               onClick={() => router.push("/dashboard/property/add-property")}
             >
               <PlusCircle className="mr-2 h-4 w-4" />
-              Add Property
+              Add guest house
             </Button>
           </>
         }
       />
+
+      <BookingsGlance />
 
       {/* Approval nudge - the one thing an admin most often opens this page for. */}
       {isAdmin && !loading && pendingCount > 0 && (
@@ -438,8 +446,8 @@ export default function DashboardOverview() {
       {/* Recent activity */}
       <DataCard flush>
         <DataCardHeader>
-          <DataCardTitle hint="The 8 most recently created listings">
-            Recent properties
+          <DataCardTitle hint="Your newest listings">
+            Your guest houses
           </DataCardTitle>
           <Button variant="outline" size="sm" asChild>
             <Link href="/dashboard/property">View all</Link>
@@ -482,7 +490,7 @@ export default function DashboardOverview() {
                       }
                     >
                       <PlusCircle className="mr-2 h-4 w-4" />
-                      Add Property
+                      Add guest house
                     </Button>
                   }
                 />

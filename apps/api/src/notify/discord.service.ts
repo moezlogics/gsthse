@@ -30,6 +30,7 @@ export const DISCORD_COLORS = {
   security: 0xdc2626, // red — a lock-out, a role change
   error: 0x991b1b, // dark red — the server failed
   info: 0x6b7280, // grey
+  booking: 0x3346d3, // lapis — a booking request or change
 } as const;
 
 /**
@@ -44,6 +45,7 @@ export const NOTIFY_CATEGORIES = [
   'Reports',
   'Requests',
   'Orders',
+  'Bookings',
   'Payments',
   'Team',
   'Places',

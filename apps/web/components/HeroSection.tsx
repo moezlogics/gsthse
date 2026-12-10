@@ -19,7 +19,7 @@ interface HeroSectionProps {
   initialTypes?: string[];
 }
 
-const PROMISES = ['Real photos and nightly rates', 'Call or WhatsApp the owner', 'No booking fee'];
+const PROMISES = ['See free dates and the total price', 'Book online in a minute', 'No booking fee'];
 
 const HeroSection: React.FC<HeroSectionProps> = ({ initialCities, initialTypes }) => {
   const settings = useSiteSettings();

@@ -24,6 +24,10 @@ export interface PlanPerks {
   profilePage: boolean;
   /** Photos a listing may have (cover + gallery). */
   photosPerProperty: number;
+  /** Share of each completed online stay billed at month end. */
+  commissionPercent: number;
+  /** Listings may confirm requests at once (instant booking). */
+  instantBook: boolean;
 }
 
 /** Only when there is no Free package at all (a fresh install): the least an account gets. */
@@ -36,6 +40,8 @@ export const NO_PERKS: PlanPerks = {
   spotlight: false,
   profilePage: true,
   photosPerProperty: 20,
+  commissionPercent: 10,
+  instantBook: false,
 };
 
 export function perksOf(pkg: any): PlanPerks {
@@ -50,6 +56,8 @@ export function perksOf(pkg: any): PlanPerks {
     // Every account has a public profile page, Free included — it is not a plan benefit.
     profilePage: true,
     photosPerProperty: Math.max(1, Number(pkg.photosPerProperty) || 20),
+    commissionPercent: Math.min(30, Math.max(0, Number(pkg.commissionPercent ?? 10) || 0)),
+    instantBook: !!pkg.instantBook,
   };
 }
 

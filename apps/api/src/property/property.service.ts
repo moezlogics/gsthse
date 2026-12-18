@@ -1422,12 +1422,36 @@ export class PropertyService {
         });
         const doc = typeof found?.toObject === 'function' ? found.toObject() : found;
         const ownerId = String(doc?.owner?._id ?? doc?.owner ?? '');
-        const [ownerVerified, agencyId, ownerProfile] = await Promise.all([
+        const [ownerVerified, agencyId, ownerProfile, publicContact] = await Promise.all([
           this.agency.isVerified(ownerId).catch(() => false),
           this.agency.agencyOf(ownerId).catch(() => null),
           this.subscriptionService.hasProfilePage(ownerId).catch(() => true),
+          this.adminListingContact(ownerId, doc?._id).catch(() => null),
         ]);
-        return { ...doc, ownerVerified, ownerAgencyId: agencyId, ownerProfile };
+        return { ...doc, ownerVerified, ownerAgencyId: agencyId, ownerProfile, publicContact };
+      }
+
+      /**
+       * Listings the admin owns (imported, not yet claimed) show Call and
+       * WhatsApp next to the booking widget, so their enquiries come straight
+       * to the site. Owners' own listings never get this: their number comes
+       * with a confirmed booking. Empty numbers fall back to the site's own on
+       * the page. `null` for every listing an owner runs.
+       */
+      private async adminListingContact(ownerId: string, propertyId: unknown): Promise<{ phone: string; whatsapp: string } | null> {
+        if (!propertyId) return null;
+        const users = this.propertyModel.db.collection('users');
+        const owner = Types.ObjectId.isValid(ownerId)
+          ? await users.findOne({ _id: { $in: [new Types.ObjectId(ownerId), ownerId as any] } }, { projection: { role: 1 } })
+          : null;
+        // A listing whose owner account is gone is the site's to answer too.
+        if (owner && owner.role !== 'ADMIN') return null;
+        const raw = await this.propertyModel.collection.findOne(
+          { _id: new Types.ObjectId(String(propertyId)) },
+          { projection: { contactNumber: 1, whatsappNumber: 1 } },
+        );
+        const phone = String(raw?.contactNumber || '').trim();
+        return { phone, whatsapp: String(raw?.whatsappNumber || '').trim() || phone };
       }
 
       private async findPropertyBySlugImpl(slug: string) {

@@ -128,14 +128,22 @@ const PropertyDetail = ({ slug, initialProperty }: { slug?: string; initialPrope
    */
   const [numberShown, setNumberShown] = useState(false);
 
-  // Guests book online; the owner's number comes with the confirmed booking. Questions go to the site's own WhatsApp.
-  const contactPhone = site.phone;
-  const contactWhatsapp = site.whatsapp;
+  /*
+   * Guests book online; an owner's number comes with the confirmed booking and
+   * questions go to the site's own WhatsApp. Listings the admin owns are the
+   * exception: the API sends `publicContact` for those only, and the page shows
+   * Call and WhatsApp next to the booking widget so enquiries come straight in.
+   */
+  const adminContact = ((backendProperty as any)?.publicContact ?? null) as { phone?: string; whatsapp?: string } | null;
+  const contactPhone = adminContact?.phone || site.phone;
+  const contactWhatsapp = adminContact?.whatsapp || site.whatsapp;
+  const showDirectContact = !!adminContact && !!(contactPhone || contactWhatsapp);
 
   const waLink = useCallback(() => {
-    const message = encodeURIComponent(`Assalam o Alaikum, I have a question about this guest house before booking: ${property?.name ?? ''}\nLink: ${window.location.href}`);
+    const ask = adminContact ? 'I would like to book this guest house' : 'I have a question about this guest house before booking';
+    const message = encodeURIComponent(`Assalam o Alaikum, ${ask}: ${property?.name ?? ''}\nLink: ${window.location.href}`);
     return `https://wa.me/${waDigits(contactWhatsapp)}?text=${message}`;
-  }, [property?.name, contactWhatsapp]);
+  }, [property?.name, contactWhatsapp, adminContact]);
 
   /*
    * One tap for the number, no account. Keeping it out of the rendered markup
@@ -467,6 +475,31 @@ const PropertyDetail = ({ slug, initialProperty }: { slug?: string; initialPrope
       <WaIcon />
       WhatsApp
     </button>
+  );
+
+  /** Call + WhatsApp under the booking widget — admin-owned listings only. */
+  const DirectContact = ({ compact = false }: { compact?: boolean }) => (
+    <div className={cn('grid gap-2', contactPhone && contactWhatsapp ? 'grid-cols-2' : 'grid-cols-1')}>
+      {contactPhone && (
+        <a
+          href={`tel:${contactPhone.replace(/[^\d+]/g, '')}`}
+          onClick={() => { trackContact(backendProperty?._id, 'phone'); askForPush('contact'); }}
+          className={cn('btn-shape inline-flex min-w-0 items-center justify-center gap-2 rounded-xl bg-mist px-3 font-semibold text-ink ring-1 ring-ink/10 transition-colors hover:bg-ink hover:text-white', compact ? 'h-10 text-[13.5px]' : 'h-11 text-[14px]')}
+        >
+          <Phone className="h-4 w-4 shrink-0" />
+          <span className="truncate">{compact ? 'Call' : contactPhone}</span>
+        </a>
+      )}
+      {contactWhatsapp && (
+        <button
+          type="button"
+          onClick={openWhatsApp}
+          className={cn('btn-shape inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-3 font-semibold text-white transition-colors hover:bg-[#1ebe5b]', compact ? 'h-10 text-[13.5px]' : 'h-11 text-[14px]')}
+        >
+          <WaIcon /> WhatsApp
+        </button>
+      )}
+    </div>
   );
 
   const ClosedNotice = () => (
@@ -862,9 +895,16 @@ const PropertyDetail = ({ slug, initialProperty }: { slug?: string; initialPrope
                 ) : backendProperty?._id ? (
                   <>
                     <BookingWidget variant="card" propertyId={String(backendProperty._id)} slug={String(backendProperty.slug || resolvedSlug)} price={Number(backendProperty.price) || 0} />
-                    <button type="button" onClick={openWhatsApp} className="mt-3 inline-flex w-full items-center justify-center gap-1.5 text-[13px] font-semibold text-slate-600 hover:text-primary">
-                      <WaIcon className="h-4 w-4 text-[#25D366]" /> Questions before booking? WhatsApp us
-                    </button>
+                    {showDirectContact ? (
+                      <div className="mt-4 border-t border-ink/[0.06] pt-4">
+                        <p className="mb-2 text-center text-[13px] font-medium text-slate-500">Or call or WhatsApp to book</p>
+                        <DirectContact />
+                      </div>
+                    ) : (
+                      <button type="button" onClick={openWhatsApp} className="mt-3 inline-flex w-full items-center justify-center gap-1.5 text-[13px] font-semibold text-slate-600 hover:text-primary">
+                        <WaIcon className="h-4 w-4 text-[#25D366]" /> Questions before booking? WhatsApp us
+                      </button>
+                    )}
                   </>
                 ) : null}
                 {agentName && (
@@ -901,6 +941,9 @@ const PropertyDetail = ({ slug, initialProperty }: { slug?: string; initialPrope
         )}
       </div>
 
+      {/* The phone bar is taller with Call / WhatsApp: keep the footer's last line clear of it. */}
+      {showDirectContact && !closed && <style>{'@media (max-width: 1023px) { body { padding-bottom: 56px; } }'}</style>}
+
       {/* Phones: contact always in reach. Gone once the guest house is closed. */}
       <div className="fixed inset-x-3 bottom-[max(0.6rem,env(safe-area-inset-bottom))] z-50 rounded-[22px] bg-white/95 px-3 py-2.5 shadow-[0_18px_40px_-14px_rgba(22,32,74,0.55)] ring-1 ring-ink/10 backdrop-blur-xl lg:hidden">
         {closed ? (
@@ -916,7 +959,14 @@ const PropertyDetail = ({ slug, initialProperty }: { slug?: string; initialPrope
           </div>
         ) : (
           backendProperty?._id ? (
-            <BookingWidget variant="bar" propertyId={String(backendProperty._id)} slug={String(backendProperty.slug || resolvedSlug)} price={Number(backendProperty.price) || 0} />
+            <>
+              {showDirectContact && (
+                <div className="mb-2 border-b border-ink/[0.06] pb-2">
+                  <DirectContact compact />
+                </div>
+              )}
+              <BookingWidget variant="bar" propertyId={String(backendProperty._id)} slug={String(backendProperty.slug || resolvedSlug)} price={Number(backendProperty.price) || 0} />
+            </>
           ) : null
         )}
       </div>

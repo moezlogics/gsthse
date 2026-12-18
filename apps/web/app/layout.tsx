@@ -13,6 +13,7 @@ import PushPrompt from "@/components/push/PushPrompt";
 import { getSiteSettings } from "@/lib/site-settings.server";
 import { isHex, themeStyle } from "@/lib/site-settings";
 import { verificationCodes } from "@/lib/verification";
+import WhatsAppRef from '@/components/WhatsAppRef';
 
 // GuestHouse.com.pk's own type: Figtree for everything (served through the
 // same --font-geist-sans variable the stylesheet already reads). Variable
@@ -166,6 +167,7 @@ export default async function RootLayout({
     // every component reads them through the Tailwind tokens.
     <html lang="en" className={fontVariables} style={themeStyle(settings)}>
       <body className="antialiased">
+        <WhatsAppRef />
         {/* First, and outside the providers: a stale document that cannot load
             its chunks must still be able to rescue itself. */}
         <ChunkReloadGuard />

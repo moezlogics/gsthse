@@ -63,7 +63,7 @@ A: No. The restaurant on Pir Sohawa closed in September 2024 on court orders. Th
 <p>[[johar-town|Johar Town]] has the largest group of guest houses we list on this side of the city, most of them in the R, Q, J and H blocks near Emporium Mall. The Expo Centre is on Abdul Haq Road in the same neighbourhood, so during a big exhibition the nearby houses go first and prices follow. Shaukat Khanum and Doctors Hospital are both here as well, and families often take a room by the week. Ask for the block when you book. Johar Town is large, and "near Emporium" can mean a five minute walk or a rickshaw ride.</p>
 
 <h3>If work or eating out decides it</h3>
-<p>[[gulberg-iii|Gulberg]] is where the offices, Liberty Market and MM Alam Road are. Streets one or two turns off Main Boulevard, such as Gurumangat Road and the B and C blocks, are quieter than the boulevard and still walkable to dinner. Match nights at Gaddafi Stadium change everything: roads around it are closed for hours, so check the fixture list if you are staying nearby and driving.</p>
+<p>[[gulberg|Gulberg]] is where the offices, Liberty Market and MM Alam Road are. Streets one or two turns off Main Boulevard, such as Gurumangat Road and the B and C blocks, are quieter than the boulevard and still walkable to dinner. Match nights at Gaddafi Stadium change everything: roads around it are closed for hours, so check the fixture list if you are staying nearby and driving.</p>
 
 <h3>If you want quiet</h3>
 <p>[[model-town|Model Town]] was laid out in the 1920s as a cooperative society and still behaves like one. It has big trees, a large central park and a small market in each block. It also shuts most of its gates at night and leaves only a few open, so ask your host which gate to use if you will be back late. [[garden-town|Garden Town]] is next door, near Barkat Market and Punjab University's new campus.</p>
@@ -79,13 +79,13 @@ Q: Where should I stay in Lahore for Shaukat Khanum hospital?
 A: Johar Town, where the hospital is. Tell the guest house you are a patient's family and ask about weekly rates, a ground floor room and use of the kitchen.
 
 Q: Can I visit Lahore Fort at night?
-A: Yes. Night visits were announced in October 2026 for 7 pm to 11 pm, with separate night tickets (Rs 1,000 for Pakistani adults and Rs 500 for children aged 3 to 10 at launch). Check the current days and prices before you go.
+A: Yes. Since mid-October 2026 the Fort has been open for night visits from 7 pm to 11 pm on a separate ticket: Rs 1,000 for adults, Rs 500 for children aged 3 to 10 and Rs 2,000 for foreign visitors (prices as announced, last checked December 2026). Confirm with the ticket counter before you go.
 
 Q: Which area is easiest for the old city by public transport?
 A: Anywhere close to a Ferozepur Road Metrobus stop, such as Model Town, Garden Town or the Kalma Chowk side of Gulberg. Get off at Azadi Chowk for the Fort and Badshahi Mosque.
 
 Q: How do I see the Wagah ceremony without a car?
-A: The Punjab tourism department's sightseeing bus has run a daily Wagah trip from 3 pm to 7 pm (April 2026 schedule). Book it a day ahead. Private cars should leave central Lahore by early afternoon.
+A: Take the Punjab tourism department's (TDCP) sightseeing bus. Its Wagah trip runs in the afternoon and returns in the evening, usually about 3 pm to 7 pm. The start moves with the season because the ceremony is at sunset, so confirm the time and fare with TDCP and book a day ahead. Private cars should leave central Lahore by early afternoon.
 `,
   },
 

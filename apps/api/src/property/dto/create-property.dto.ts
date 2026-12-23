@@ -32,10 +32,10 @@ export class CreatePropertyDto {
   @IsString()
   location: string;
 
-  /** Rooms the guest house lets out. */
+  /** Rooms the guest house lets out (0 = not stated). */
   @Type(() => Number)
   @IsNumber()
-  @Min(1)
+  @Min(0)
   bedrooms: number;
 
   /** Rooms with an attached bathroom. */

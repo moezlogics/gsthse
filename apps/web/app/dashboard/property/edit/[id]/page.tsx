@@ -883,7 +883,7 @@ export default function EditProperty() {
                 </label>
                 <input
                   type="number"
-                  min="1"
+                  min="0"
                   value={bedrooms}
                   onChange={(e) => setBedrooms(e.target.value)}
                   placeholder="e.g. 8"

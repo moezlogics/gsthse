@@ -262,12 +262,14 @@ const PropertyDetail = ({ slug, initialProperty }: { slug?: string; initialPrope
     if (!property) return;
     let cancelled = false;
     const rows = (data: any): BackendProperty[] => (Array.isArray(data) ? data : data?.properties ?? []);
-    // Three independent lists — fetched together, not one after another.
+    const area = backendProperty?.area && typeof backendProperty.area === 'object' ? backendProperty.area : null;
+    const areaId = property.areaSlug ? area?._id : undefined;
+    // Independent lists — fetched together, not one after another.
     Promise.allSettled([
-      propertyApi.getAll({
-        cityName: property.city, search: property.location,
-        purpose: 'rent', limit: 8,
-      }),
+      // The same area (searching for the full address only ever found this listing).
+      areaId
+        ? propertyApi.getAll({ areaId, purpose: 'rent', limit: 8 })
+        : Promise.resolve([]),
       propertyApi.getAll({
         cityName: property.city, purpose: 'rent', limit: 10,
       }),
@@ -295,7 +297,9 @@ const PropertyDetail = ({ slug, initialProperty }: { slug?: string; initialPrope
   }, [backendProperty?._id]);
 
   // Guest houses have no public host profile page: the host is named, not linked.
-  const agentName = agentDisplayName(backendProperty?.owner);
+  // One we listed ourselves (the site's own account) goes by the guest house's name, not "Admin".
+  const ownerName = agentDisplayName(backendProperty?.owner);
+  const agentName = /^(admin|dealer)$/i.test(ownerName.trim()) ? (backendProperty?.title ?? '') : ownerName;
   const agentAvatar: string | undefined = backendProperty?.owner?.avatarUrl;
 
   const scrollToSection = (id: string) => {
@@ -372,8 +376,9 @@ const PropertyDetail = ({ slug, initialProperty }: { slug?: string; initialPrope
 
   const priceShort = amountWithSeparators(property.price) || '—';
   const hasPrice = Number(property.price) > 0;
-  const areaLabel = toTitleCase(property.areaName || property.location || '');
   const cityLabel = toTitleCase(property.city || '');
+  // Without a known area, the address — minus the city it ends with, which follows it anyway.
+  const areaLabel = toTitleCase(property.areaName || (property.location || '').replace(new RegExp(`[,\\s]*${(property.city || '').replace(/[^a-z ]/gi, '')}\\s*$`, 'i'), ''));
   const place = [areaLabel, cityLabel]
     .filter(Boolean)
     .filter((part, i, all) => all.findIndex((p) => p.toLowerCase() === part.toLowerCase()) === i)
@@ -612,6 +617,7 @@ const PropertyDetail = ({ slug, initialProperty }: { slug?: string; initialPrope
             <PropertyGallery
               images={images}
               title={property.name}
+              place={[property.areaName ? areaLabel : '', cityLabel].filter((p) => p && !property.name.toLowerCase().includes(p.toLowerCase())).join(', ')}
               videoUrl={uploadedVideo}
               videoPoster={backendProperty?.videoPosterUrl ?? null}
               closedLabel={closed ? closedLabel : null}

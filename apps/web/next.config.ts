@@ -93,6 +93,8 @@ const nextConfig: NextConfig = {
     console.log(`📡 Rewriting /api and /uploads to: ${baseUrl}`);
     return {
       beforeFiles: [
+        // Results pages two and on: ?page=N reaches the page as a path, so each one is cached (see guest-houses/page.tsx).
+        { source: '/guest-houses/:path*', has: [{ type: 'query', key: 'page', value: '(?<page>[1-9]\\d{0,3})' }], destination: '/guest-houses/:path*/page/:page' },
         // Browsers ask for /favicon.ico on their own: answer with the generated icon.
         { source: '/favicon.ico',            destination: '/icon'               },
         // Search Console HTML-file verification: /google1a2b3c.html (app/site-verify).

@@ -41,6 +41,8 @@ interface PropertyGalleryProps {
   images: string[];
   title: string;
   alts?: string[];
+  /** "Gulberg, Lahore" — added to the photos' alt text. */
+  place?: string;
   videoUrl?: string | null;
   videoPoster?: string | null;
   /** Rendered over the top-left corner, e.g. "For Rent". */
@@ -57,6 +59,7 @@ export default function PropertyGallery({
   images,
   title,
   alts = [],
+  place = '',
   videoUrl,
   videoPoster,
   badge,
@@ -73,7 +76,7 @@ export default function PropertyGallery({
       ...images.map((url, index) => ({
         type: "image" as const,
         url,
-        alt: alts[index] || `${title} — photo ${index + 1}`,
+        alt: alts[index] || `${title}${place ? `, ${place}` : ''} – ${index === 0 ? 'main photo' : `photo ${index + 1} of ${images.length}`}`,
       })),
       ...(videoUrl
         ? [
@@ -86,7 +89,7 @@ export default function PropertyGallery({
           ]
         : []),
     ],
-    [images, alts, title, videoUrl, videoPoster],
+    [images, alts, title, place, videoUrl, videoPoster],
   );
 
   const total = items.length;

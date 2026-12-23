@@ -139,6 +139,15 @@ pm2 restart guesthouse-api
 
 Edit a city's or page's text in one place — your PC or the live dashboard — not both: a sync writes the PC's version over the live one.
 
+**After every `db:sync`, run the area fix again on the server** — a PC copy made before December 2026 still holds the old, wrong areas and would bring them back:
+
+```bash
+node scripts/db/fix-listing-areas.js            # shows what would change
+node scripts/db/fix-listing-areas.js --apply    # writes it; safe to repeat
+```
+
+Run it on the server only, not on the PC: the areas it creates have their own ids there. If you later correct the area of one of its listings in the dashboard, change that listing in the script's `MOVES` too.
+
 Local test listings marked `source: "sample"` are never exported.
 
 ## City and area page text

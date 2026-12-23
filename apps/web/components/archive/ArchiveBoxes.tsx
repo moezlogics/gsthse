@@ -63,7 +63,7 @@ export function archiveFaq({
     const names = topAreas.slice(0, 4).map((a) => toTitleCase(a.name));
     items.push({
       q: `Which areas of ${cityName} have the most guest houses?`,
-      a: `Most guest houses in ${cityName} are in ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}. Open an area to see only the guest houses there.`,
+      a: `The areas of ${cityName} with the most guest houses are ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}. Open an area to see only the guest houses there.`,
     });
   }
   items.push({

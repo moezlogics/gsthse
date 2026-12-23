@@ -9,11 +9,6 @@ export async function generateMetadata(): Promise<Metadata> {
     description:
       "List your guest house free, or choose a plan for more listings, featured placement and the Verified badge. Commission only on completed stays, and none on Business and Group.",
     path: "/packages",
-    keywords: [
-      "list guest house pakistan",
-      "guest house listing plans",
-      "advertise guest house"
-    ],
   });
 }
 

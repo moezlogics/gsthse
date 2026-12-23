@@ -129,13 +129,23 @@ export const serverApi = {
     return this.get('/blog/published', { next: { revalidate: 60, tags: ['blogs'] } });
   },
 
+  /** Published posts and the categories, for the blog's pages. blogs is null when the API could not answer. */
+  async getBlogIndex(): Promise<{ blogs: Blog[] | null; categories: { _id?: string; name: string; slug?: string }[] }> {
+    const [posts, cats] = await Promise.allSettled([
+      this.getPublishedBlogs(),
+      this.get<any>('/category', { next: { revalidate: 60, tags: ['blogs'] } }),
+    ]);
+    const list = cats.status === 'fulfilled' ? (Array.isArray(cats.value) ? cats.value : cats.value?.categories ?? []) : [];
+    return { blogs: posts.status === 'fulfilled' ? posts.value ?? [] : null, categories: list };
+  },
+
   // Page API
   async getPageBySlug(slug: string): Promise<any> {
     return this.get(`/page/slug/${slug}`, { next: { revalidate: 60, tags: ['pages', `page:slug:${slug}`] } });
   },
 };
 /**
- * Page one of a results list, fetched on the server with the same filters
+ * One page of a results list (the first unless asked), fetched on the server with the same filters
  * PropertiesListing would use in the browser, so the list arrives with the
  * HTML instead of after a spinner and a second round trip. Never throws: an
  * empty result just lets the client fetch as it always did.
@@ -145,12 +155,13 @@ export async function fetchInitialListings(filters: {
   cityId?: string;
   cityName?: string;
   areaId?: string;
-}): Promise<{ properties: import('./data').Property[]; totalPages: number; total: number; minPrice: number; raw: BackendProperty[] }> {
+  page?: number;
+}): Promise<{ properties: import('./data').Property[]; totalPages: number; total: number; perPage: number; minPrice: number; raw: BackendProperty[] }> {
   const { mapBackendToFrontendProperty } = await import('./types/property-utils');
   // Settings → General → Listings per page.
   const { getSiteSettings } = await import('./site-settings.server');
   const perPage = (await getSiteSettings()).listingsPerPage || 12;
-  const p = new URLSearchParams({ page: '1', limit: String(perPage) });
+  const p = new URLSearchParams({ page: String(filters.page || 1), limit: String(perPage) });
   if (filters.cityId) p.set('cityId', filters.cityId);
   if (filters.cityName) p.set('city', filters.cityName);
   if (filters.areaId) p.set('areaId', filters.areaId);
@@ -159,6 +170,7 @@ export async function fetchInitialListings(filters: {
     const res: any = await serverApi.getProperties(p.toString());
     const raw: BackendProperty[] = Array.isArray(res) ? res : res?.properties ?? [];
     return {
+      perPage,
       // Cards only: the description is left out of what is sent to the browser.
       properties: raw.map((r) => ({ ...mapBackendToFrontendProperty(r), description: undefined })),
       totalPages: Array.isArray(res) ? 1 : Number(res?.totalPages) || 1,
@@ -173,7 +185,7 @@ export async function fetchInitialListings(filters: {
     // API may simply not be running: the page is built empty, loads its list
     // in the browser, and is regenerated with listings on its first revalidate.
     if (!isNotFoundError(error) && process.env.NEXT_PHASE !== 'phase-production-build') throw error;
-    return { properties: [], totalPages: 1, total: 0, minPrice: 0, raw: [] };
+    return { perPage, properties: [], totalPages: 1, total: 0, minPrice: 0, raw: [] };
   }
 }
 

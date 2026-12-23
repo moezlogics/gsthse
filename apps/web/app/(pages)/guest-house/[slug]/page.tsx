@@ -5,7 +5,7 @@ import { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { toTitleCase } from '@/lib/utils';
 import { buildGuestHouseSchema } from '@/lib/schema/listing-schema';
-import { archivePath, listingPath } from '@/lib/search';
+import { OTHER_AREAS, archivePath, listingPath } from '@/lib/search';
 import { INDEX, NOINDEX } from '@/lib/seo/robots';
 
 const BASE_URL = (process.env.NEXT_PUBLIC_BASE_URL || 'https://guesthouse.com.pk').replace(/\/$/, '');
@@ -42,8 +42,9 @@ async function getProperty(slug: string) {
 /** Where the guest house is: area, city and their archive slugs. */
 function placeOf(property: any) {
   const areaObj = typeof property.area === 'object' ? property.area : null;
-  const areaName: string = areaObj?.name ? toTitleCase(areaObj.name) : '';
-  const areaSlug: string = areaObj?.areaSlug || '';
+  const known = areaObj && areaObj.areaSlug !== OTHER_AREAS;
+  const areaName: string = known && areaObj.name ? toTitleCase(areaObj.name) : '';
+  const areaSlug: string = known ? areaObj.areaSlug || '' : '';
   const cityName: string = toTitleCase(areaObj?.city?.name || property.city || '');
   const citySlug = cityName ? slugify(cityName) : '';
   return { areaName, areaSlug, cityName, citySlug };

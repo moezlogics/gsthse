@@ -1,21 +1,25 @@
 import PropertiesListing, { type AreaLink } from '@/components/PropertiesListing';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import { ArchiveFaq, CityLinks, archiveFaq, parseFaq } from '@/components/archive/ArchiveBoxes';
-import { Suspense } from 'react';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Metadata } from 'next';
 import { serverApi, fetchInitialListings, isNotFoundError } from '@/lib/server-api';
 import { toTitleCase } from '@/lib/utils';
-import { archivePath, listingPath } from '@/lib/search';
+import { OTHER_AREAS, archivePath, listingPath } from '@/lib/search';
 import { getSiteSettings } from '@/lib/site-settings.server';
 import { INDEX, NOINDEX, ogImage } from '@/lib/seo/robots';
+import { isThinArea } from '@/lib/seo/thin';
 
 const BASE_URL = (process.env.NEXT_PUBLIC_BASE_URL || 'https://guesthouse.com.pk').replace(/\/$/, '');
 const BRAND = 'GuestHouse.com.pk';
 
 /*
  * /guest-houses, /guest-houses/<city>, /guest-houses/<city>/<area>.
+ *
+ * Page two and on is the same address with ?page=N. next.config.ts rewrites it
+ * to <path>/page/N, read by splitPage() below, so every page is cached like the
+ * first one (reading searchParams here would make them all render per request).
  *
  * Rendered on first visit, then served from cache; refreshed every 5 minutes
  * and as soon as a listing changes (tag "properties"). Nothing is pre-built.
@@ -30,26 +34,36 @@ interface PageProps {
   params: Promise<{ segments?: string[] }>;
 }
 
+/** ['lahore', 'page', '2'] → the place's own segments and the page number. */
+function splitPage(segments: string[]): { place: string[]; page: number } {
+  const n = segments.length;
+  if (n >= 2 && segments[n - 2] === 'page' && /^[1-9]\d{0,3}$/.test(segments[n - 1]!)) {
+    return { place: segments.slice(0, n - 2), page: Number(segments[n - 1]) };
+  }
+  return { place: segments, page: 1 };
+}
+
+const pagePath = (path: string, page: number) => (page > 1 ? `${path}?page=${page}` : path);
+
 type Resolved = {
   cityData: any;
   citySlug: string;
   areaData: any;
-  /** The area slug in the address (a merged duplicate keeps its own). */
   areaSlug: string;
-  /** The slug the page's canonical uses (a merged duplicate points at the area it went into). */
-  canonicalAreaSlug: string;
 };
 
 /** City and area of the address; 404 for anything that is not one. */
 async function resolve(segments: string[]): Promise<Resolved> {
   if (segments.length > 2) notFound();
   const [citySlug = '', areaSlug = ''] = segments.map((s) => s.toLowerCase());
-  if (!citySlug) return { cityData: null, citySlug: '', areaData: null, areaSlug: '', canonicalAreaSlug: '' };
+  if (!citySlug) return { cityData: null, citySlug: '', areaData: null, areaSlug: '' };
 
   // Null for a city that does not exist; an API that is down throws (the cached page stays).
   const cityData = await serverApi.getCityByName(citySlug);
   if (!cityData) notFound();
-  if (!areaSlug) return { cityData, citySlug, areaData: null, areaSlug: '', canonicalAreaSlug: '' };
+  if (!areaSlug) return { cityData, citySlug, areaData: null, areaSlug: '' };
+  // Holds listings whose address names no known area: they belong to the city's page only.
+  if (areaSlug === OTHER_AREAS) notFound();
 
   let areaData: any = null;
   try {
@@ -58,20 +72,9 @@ async function resolve(segments: string[]): Promise<Resolved> {
     if (!isNotFoundError(e)) throw e;
   }
   if (!areaData) notFound();
-  let canonicalAreaSlug = areaSlug;
-  // A duplicate merged into another area keeps its URL, and shows that area's guest houses and text.
-  if (areaData.mergedIntoSlug) {
-    try {
-      const primary = await serverApi.getAreaBySlug(areaData.mergedIntoSlug, cityData._id);
-      if (primary) {
-        areaData = primary;
-        canonicalAreaSlug = primary.areaSlug || areaData.mergedIntoSlug;
-      }
-    } catch (e) {
-      if (!isNotFoundError(e)) throw e;
-    }
-  }
-  return { cityData, citySlug, areaData, areaSlug, canonicalAreaSlug };
+  // A duplicate merged into another area: its address moves there for good.
+  if (areaData.mergedIntoSlug && areaData.mergedIntoSlug !== areaSlug) permanentRedirect(archivePath(citySlug, areaData.mergedIntoSlug));
+  return { cityData, citySlug, areaData, areaSlug };
 }
 
 const rs = (n: number) => `Rs ${n.toLocaleString('en-PK')}`;
@@ -84,8 +87,8 @@ function clip(text: string, max: number) {
 
 /**
  * The SEO words for a page, built from what it is and what it holds:
- *   Guest Houses in Lahore - Starts from Rs 3,500
- *   Guest Houses in DHA Phase 5, Lahore - Starts from Rs 3,500
+ *   Guest Houses in Lahore from Rs 3,500 | Book Direct
+ *   Guest Houses in DHA Phase 5, Lahore from Rs 3,500 | Book Direct
  * The site's name is never added: the title is the page's own words.
  * Text saved in the dashboard (the city's / area's meta title and
  * description) wins; it may use {count}, {price}, {city} and {area}.
@@ -96,8 +99,9 @@ function archiveWords(r: Resolved, total: number, minPrice: number, areaNames: s
   const place = areaName ? `${areaName}, ${cityName}` : cityName || 'Pakistan';
   const h1 = `Guest Houses in ${place}`;
 
-  // The main keyword (the page's heading) and the cheapest night: "Guest Houses in Lahore - Starts from Rs 3,500".
-  const title = minPrice > 0 ? `${h1} - Starts from ${rs(minPrice)}` : h1;
+  // The main keyword (the page's heading) and the cheapest night; the last words only where Google has room for them.
+  const base = minPrice > 0 ? `${h1} from ${rs(minPrice)}` : h1;
+  const title = `${base} | Book Direct`.length <= 60 ? `${base} | Book Direct` : base;
 
   // The longest wording that fits in 158 characters — never cut mid-sentence.
   const count = `${total} guest house${total === 1 ? '' : 's'}`;
@@ -130,49 +134,78 @@ function archiveWords(r: Resolved, total: number, minPrice: number, areaNames: s
   const ownDescription = own?.rentMetaDescription?.trim() ? fill(own.rentMetaDescription) : '';
 
   const subheading = total > 0 ? `${total} guest house${total === 1 ? '' : 's'}${minPrice > 0 ? ` · from ${rs(minPrice)} / night` : ''}` : '';
-  return { h1, title: ownTitle || title, description: ownDescription || description, cityName, areaName, place, subheading };
+
+  // Two or three lines above the list, from the page's own numbers.
+  const names = areaNames.slice(0, 3);
+  const intro =
+    total > 0
+      ? [
+          `Compare ${count} in ${place} with real photos${minPrice > 0 ? `, nightly rates from ${rs(minPrice)}` : ''} and amenities.`,
+          !areaName && names.length >= 2 ? `The areas with the most guest houses are ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}.` : '',
+          'Pick your dates to see which nights are free, send the booking online and pay the guest house directly — there is no booking fee.',
+        ]
+          .filter(Boolean)
+          .join(' ')
+      : '';
+  return { h1, title: ownTitle || title, description: ownDescription || description, cityName, areaName, place, subheading, intro };
 }
 
 /** The archive's data, shared by the metadata and the page (Next dedupes the fetches). */
 async function load(segments: string[]) {
-  const r = await resolve(segments);
+  const { place, page } = splitPage(segments);
+  const r = await resolve(place);
   const initial = await fetchInitialListings({
     purpose: 'rent',
     cityId: r.cityData?._id,
     cityName: r.citySlug || undefined,
     areaId: r.areaData?._id,
+    page,
   });
-  // The areas with the most guest houses on the first page, for a city's description.
-  const tally = new Map<string, number>();
-  for (const p of initial.properties) if (p.areaName) tally.set(toTitleCase(p.areaName), (tally.get(toTitleCase(p.areaName)) ?? 0) + 1);
-  const areaNames = [...tally.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name);
-  return { r, initial, w: archiveWords(r, initial.total, initial.minPrice, areaNames) };
+  // Past the last page there is nothing to show.
+  if (page > 1 && !initial.properties.length) notFound();
+  // The city's areas with how many guest houses each has — links under the heading, the description and the FAQ.
+  let areas: AreaLink[] = [];
+  if (r.cityData) {
+    try {
+      const stats: any = await serverApi.getLocationStats(r.cityData.name);
+      areas = (stats?.locations ?? [])
+        .filter((l: any) => l?.slug && l?.name)
+        .map((l: any) => ({ id: String(l.id), name: String(l.name), slug: String(l.slug), count: Number(l.count) || 0 }))
+        .sort((a: AreaLink, b: AreaLink) => b.count - a.count || a.name.localeCompare(b.name));
+    } catch {
+      areas = [];
+    }
+  }
+  return { r, page, initial, areas, w: archiveWords(r, initial.total, initial.minPrice, areas.map((a) => toTitleCase(a.name))) };
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { segments = [] } = await params;
-  const { r, initial, w } = await load(segments);
-  const canonical = archivePath(r.citySlug, r.canonicalAreaSlug);
+  const { r, page, initial, w } = await load(segments);
+  // Each page is its own canonical: page two holds other guest houses than page one.
+  const canonical = pagePath(archivePath(r.citySlug, r.areaSlug), page);
+  const title = page > 1 ? `${w.h1} – Page ${page}` : w.title;
+  const description = page > 1 ? clip(`Page ${page} of ${initial.totalPages}: ${w.description}`, 158) : w.description;
   const settings = await getSiteSettings();
   // A share card with the page's own words; the admin's share image (Settings) wins.
   const image = settings.ogImageUrl || ogImage(w.h1, w.subheading || 'Nightly rates, photos and direct contact with the owner');
-  // An empty city or area page is thin content: keep it out of the index until it has guest houses.
-  const indexable = initial.total > 0 || !r.cityData;
+  // An empty page, or an area with one or two guest houses and no text of its own, is thin content: out of the index until it has more.
+  const indexable = !r.cityData || (initial.total > 0 && !(r.areaData && isThinArea(initial.total, r.areaData.rentContent || r.areaData.description)));
   return {
-    title: { absolute: w.title },
-    description: w.description,
+    title: { absolute: title },
+    description,
     alternates: { canonical },
     robots: indexable ? INDEX : NOINDEX,
     openGraph: {
-      title: w.title,
-      description: w.description,
+      title,
+      description,
       url: canonical,
       type: 'website',
       siteName: BRAND,
       locale: 'en_PK',
       images: [{ url: image }],
     },
-    twitter: { card: 'summary_large_image', title: w.title, description: w.description, images: [image] },
+    twitter: { card: 'summary_large_image', title, description, images: [image] },
   };
 }
 
@@ -180,27 +213,18 @@ export default async function GuestHousesArchive({ params }: PageProps) {
   const { segments = [] } = await params;
   // Upper-case or trailing variants land on the one address.
   if (segments.some((s) => s !== s.toLowerCase())) permanentRedirect(`/guest-houses/${segments.map((s) => s.toLowerCase()).join('/')}`);
-  const { r, initial, w } = await load(segments);
+  const { r, page, initial, areas, w } = await load(segments);
   const { cityData, citySlug, areaData, areaSlug } = r;
+  const path = archivePath(citySlug, areaSlug);
 
-  // The city's areas with how many guest houses each has — links under the heading and in the FAQ.
-  let areas: AreaLink[] = [];
-  if (cityData) {
-    try {
-      const stats: any = await serverApi.getLocationStats(cityData.name);
-      areas = (stats?.locations ?? [])
-        .filter((l: any) => l?.slug && l?.name)
-        .map((l: any) => ({ id: String(l.id), name: String(l.name), slug: String(l.slug), count: Number(l.count) || 0 }));
-    } catch {
-      areas = [];
-    }
-  }
-
-  const richDescription = areaData
+  // The place's text and questions are on page one only, not repeated on every page.
+  const richDescription = page > 1
+    ? undefined
+    : areaData
     ? areaData.rentContent?.trim() || areaData.description?.trim() || undefined
     : cityData?.rentContent?.trim() || undefined;
 
-  const pageUrl = `${BASE_URL}${archivePath(citySlug, r.canonicalAreaSlug)}`;
+  const pageUrl = `${BASE_URL}${pagePath(path, page)}`;
   const crumbs = [
     { name: 'Home', url: `${BASE_URL}/` },
     { name: 'Guest Houses', url: `${BASE_URL}/guest-houses` },
@@ -234,7 +258,7 @@ export default async function GuestHousesArchive({ params }: PageProps) {
           const img = p.image ? (String(p.image).startsWith('http') ? p.image : `${BASE_URL}${p.image}`) : undefined;
           return {
             '@type': 'ListItem',
-            position: i + 1,
+            position: (page - 1) * initial.perPage + i + 1,
             item: {
               '@type': 'LodgingBusiness',
               '@id': `${url}#lodging`,
@@ -256,7 +280,7 @@ export default async function GuestHousesArchive({ params }: PageProps) {
     ],
   };
 
-  const faq = archiveFaq({ place: w.place, cityName: w.cityName, total: initial.total, minPrice: initial.minPrice, topAreas: areaData ? [] : areas, own: areaData ? [] : parseFaq(cityData?.rentFaq) });
+  const faq = page > 1 ? [] : archiveFaq({ place: w.place, cityName: w.cityName, total: initial.total, minPrice: initial.minPrice, topAreas: areaData ? [] : areas, own: areaData ? [] : parseFaq(cityData?.rentFaq) });
 
   return (
     <>
@@ -266,14 +290,10 @@ export default async function GuestHousesArchive({ params }: PageProps) {
           <Breadcrumbs items={crumbs} className="mb-0" />
         </div>
       </div>
-      <Suspense
-        fallback={
-          <div className="flex min-h-screen items-center justify-center bg-background">
-            <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" />
-          </div>
-        }
-      >
+      {/* No <Suspense> here: it sent the heading and the whole list after the footer, in a hidden block that a script moved into place. */}
         <PropertiesListing
+          key={pagePath(path, page)}
+          page={page}
           city={citySlug}
           cityName={w.cityName}
           cityId={cityData?._id}
@@ -285,6 +305,7 @@ export default async function GuestHousesArchive({ params }: PageProps) {
           total={initial.total}
           heading={w.h1}
           subheading={w.subheading}
+          intro={page > 1 ? undefined : w.intro}
           richDescription={richDescription}
           sidebar={
             <div className="rounded-[20px] bg-white p-5 ring-1 ring-ink/[0.07]">
@@ -305,7 +326,6 @@ export default async function GuestHousesArchive({ params }: PageProps) {
             </>
           }
         />
-      </Suspense>
     </>
   );
 }

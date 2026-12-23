@@ -20,6 +20,14 @@ import { RedisCacheService } from '../redis-cache/redis-cache.service';
 
 const slugOf = (s: string) => String(s ?? '').toLowerCase().trim().replace(/\s+/g, '-');
 
+/** An area page with fewer guest houses than this needs its own text to be indexed. Mirrored in apps/web/lib/seo/thin.ts. */
+const THIN_AREA_BELOW = 3;
+/** Text written for this area, not the sentence scripts/db/seo-fill.js puts on every one. */
+const hasOwnText = (html: unknown) => {
+  const t = String(html ?? '').trim();
+  return t.length > 0 && !/<p>Compare guest houses in /.test(t);
+};
+
 @Injectable()
 export class SeoService {
   constructor(
@@ -39,17 +47,19 @@ export class SeoService {
       $or: [{ availability: { $ne: 'rented' } }, { availabilityChangedAt: { $gt: graceCutoff } }],
     };
 
-    const [props, areas, cities, blogs] = await Promise.all([
+    const [props, areas, cities, blogs, pages, plans] = await Promise.all([
       this.db
         .collection('properties')
         .find(live, { projection: { slug: 1, updatedAt: 1, createdAt: 1, area: 1, listingType: 1, propertyType: 1, mainPhotoUrl: 1, title: 1, availability: 1 } })
         .toArray(),
-      this.db.collection('areas').find({}, { projection: { areaSlug: 1, city: 1, mergedInto: 1, hidden: 1, updatedAt: 1 } }).toArray(),
+      this.db.collection('areas').find({}, { projection: { areaSlug: 1, city: 1, mergedInto: 1, hidden: 1, updatedAt: 1, rentContent: 1 } }).toArray(),
       this.db.collection('cities').find({}, { projection: { name: 1, updatedAt: 1 } }).toArray(),
       this.db
         .collection('blogs')
         .find({ status: 'published' }, { projection: { slug: 1, updatedAt: 1, createdAt: 1, featuredImage: 1, title: 1 } })
         .toArray(),
+      this.db.collection('pages').find({ status: 'PUBLISHED' }, { projection: { slug: 1, updatedAt: 1 } }).toArray(),
+      this.db.collection('packages').find({}, { projection: { updatedAt: 1 } }).toArray(),
     ]);
 
     const citySlug = new Map(cities.map((c: any) => [String(c._id), slugOf(c.name)]));
@@ -61,13 +71,13 @@ export class SeoService {
       return a;
     };
 
-    const counts = new Map<string, { path: string; n: number; lastmod: number }>();
-    const add = (path: string, at: number) => {
+    const counts = new Map<string, { path: string; n: number; lastmod: number; ownText: boolean }>();
+    const add = (path: string, at: number, ownText = true) => {
       const c = counts.get(path);
       if (c) {
         c.n++;
         c.lastmod = Math.max(c.lastmod, at);
-      } else counts.set(path, { path, n: 1, lastmod: at });
+      } else counts.set(path, { path, n: 1, lastmod: at, ownText });
     };
 
     const listings: { slug: string; lastmod: string; image?: string; title?: string }[] = [];
@@ -77,22 +87,27 @@ export class SeoService {
       listings.push({ slug: p.slug, lastmod: new Date(at).toISOString().slice(0, 10), image: p.mainPhotoUrl || undefined, title: p.title || undefined });
 
       const area = p.area ? resolveArea(String(p.area)) : null;
-      if (!area || area.hidden) continue;
+      if (!area) continue;
       const city = citySlug.get(String(area.city));
       if (!city) continue;
       add(`/guest-houses/${city}`, at);
-      if (area.areaSlug) add(`/guest-houses/${city}/${area.areaSlug}`, at);
+      if (area.areaSlug && !area.hidden) add(`/guest-houses/${city}/${area.areaSlug}`, at, hasOwnText(area.rentContent));
     }
 
     const day = (t: number) => new Date(t).toISOString().slice(0, 10);
     const archives = [...counts.values()]
+      // Thin area pages are noindexed by the website (same rule there): not listed either.
+      .filter((c) => c.path.split('/').length - 1 === 2 || c.n >= THIN_AREA_BELOW || c.ownText)
       .map((c) => ({ path: c.path, count: c.n, lastmod: day(c.lastmod), depth: c.path.split('/').length - 1 }))
       .sort((a, b) => a.depth - b.depth || b.count - a.count);
 
+    const newest = (rows: any[]) => rows.reduce((t, r) => Math.max(t, new Date(r.updatedAt ?? 0).getTime()), 0);
     return {
       generatedAt: new Date().toISOString(),
       listings,
       archives,
+      pages: (pages as any[]).filter((p) => p.slug && p.updatedAt).map((p) => ({ slug: p.slug, lastmod: day(new Date(p.updatedAt).getTime()) })),
+      plansLastmod: newest(plans) ? day(newest(plans)) : undefined,
       blogs: (blogs as any[])
         .filter((b) => b.slug)
         .map((b) => ({

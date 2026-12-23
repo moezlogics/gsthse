@@ -11,6 +11,8 @@
 
 export const ARCHIVE_ROOT = '/guest-houses';
 export const LISTING_ROOT = '/guest-house';
+/** The slug of each city's hidden catch-all area: listings whose address names no known area. Never shown or linked. */
+export const OTHER_AREAS = 'other-areas';
 
 /** The listing page of a guest house. */
 export const listingPath = (slugOrId: string) => `${LISTING_ROOT}/${slugOrId}`;
@@ -35,7 +37,8 @@ const num = (v: string | null) => {
 
 /** What a results page's address asks for. */
 export function parseSearch(pathname: string, params?: URLSearchParams | null): SearchState {
-  const parts = (pathname || '').split('/').filter(Boolean);
+  // "/page/2" is how a results page's ?page=2 reaches the server (next.config.ts), not a place.
+  const parts = (pathname || '').replace(/\/page\/\d+$/, '').split('/').filter(Boolean);
   const state: SearchState = { ...EMPTY_SEARCH };
   if (parts[0] === ARCHIVE_ROOT.slice(1)) {
     state.citySlug = parts[1] ?? '';

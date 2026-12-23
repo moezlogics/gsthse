@@ -1,7 +1,7 @@
 import { Metadata, ResolvingMetadata } from 'next';
 import BlogGrid from '@/components/BlogGrid';
 import blogCategoryApi from '@/lib/api/blog-category/blog-category.api';
-import { Suspense } from 'react';
+import { serverApi } from '@/lib/server-api';
 import { notFound } from 'next/navigation';
 
 /* Rendered on first visit, then cached; refreshed every 10 minutes and when posts change. */
@@ -59,6 +59,7 @@ export default async function BlogCategoryPage(props: PageProps) {
     throw error;
   }
   if (!category) notFound();
+  const { blogs, categories } = await serverApi.getBlogIndex();
 
   return (
     <div className="min-h-screen">
@@ -77,13 +78,7 @@ export default async function BlogCategoryPage(props: PageProps) {
         </div>
       </div>
 
-      <Suspense fallback={
-        <div className="flex items-center justify-center py-20">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-        </div>
-      }>
-        <BlogGrid initialCategory={category?.name} />
-      </Suspense>
+      <BlogGrid initialCategory={category?.name} initialBlogs={blogs} initialCategories={categories} />
     </div>
   );
 }

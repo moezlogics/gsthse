@@ -65,7 +65,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title,
     description,
-    ...(blog.tags?.length || categories.length ? { keywords: [...(blog.tags ?? []), ...categories] } : {}),
     authors: [{ name: authorName }],
     alternates: { canonical: blog.canonicalUrl || pageUrl },
     openGraph: {

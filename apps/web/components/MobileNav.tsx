@@ -102,10 +102,10 @@ export default function MobileNav() {
                 key={tab.key}
                 href={tab.href}
                 prefetch={false}
-                aria-label="List your guest house"
                 className="flex flex-1 items-center justify-center"
               >
-                <span className="grid h-11 w-11 place-items-center rounded-full bg-primary text-white shadow-[0_8px_18px_-6px_var(--primary)] transition-transform active:scale-95">
+                <span className="sr-only">List your guest house</span>
+                <span aria-hidden className="grid h-11 w-11 place-items-center rounded-full bg-primary text-white shadow-[0_8px_18px_-6px_var(--primary)] transition-transform active:scale-95">
                   <Plus className="h-[22px] w-[22px]" strokeWidth={2.6} />
                 </span>
               </Link>

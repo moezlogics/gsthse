@@ -43,7 +43,6 @@ const metadataBase: Metadata = {
     template: "%s"
   },
   description: "Guest houses in Lahore, Islamabad, Karachi, Murree and across Pakistan. See free dates and nightly rates, book online, and pay the owner directly.",
-  keywords: ["guest house", "guest houses in pakistan", "guest house in lahore", "guest house in islamabad", "guest house in karachi", "guest house in murree", "family guest house", "cheap guest house"],
   authors: [{ name: "GuestHouse.com.pk Team" }],
   creator: "GuestHouse.com.pk",
   publisher: "GuestHouse.com.pk",

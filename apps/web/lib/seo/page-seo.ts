@@ -34,7 +34,6 @@ export interface PageSeo {
   description: string;
   /** Canonical path on this site, e.g. "/guest-houses". */
   path: string;
-  keywords?: string[];
   /**
    * Keep it out of the index. For pages that exist to be used, not found:
    * sign-in, sign-up, checkout. They are still followed, so the links on them
@@ -64,7 +63,6 @@ interface CmsPage {
   metaTitle?: string;
   metaDescription?: string;
   canonicalUrl?: string;
-  keywords?: string[];
   title?: string;
   excerpt?: string;
 }
@@ -112,13 +110,10 @@ export async function pageMetadata(
     cms?.metaDescription?.trim() || cms?.excerpt?.trim() || fallback.description;
 
   const canonical = cms?.canonicalUrl?.trim() || `${SITE_URL}${fallback.path}`;
-  const keywords =
-    cms?.keywords && cms.keywords.length > 0 ? cms.keywords : fallback.keywords;
 
   return {
     title: { absolute: title },
     description,
-    keywords,
     alternates: { canonical },
     openGraph: {
       type: "website",

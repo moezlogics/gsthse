@@ -43,6 +43,10 @@ interface PropertiesListingProps {
   total?: number;
   /** The page's H1 as the server worked it out. */
   heading?: string;
+  /** Which page of the results this address is (?page=N). */
+  page?: number;
+  /** Two or three lines under the heading, before the list. */
+  intro?: string;
   /** One line under the H1 ("24 guest houses · from Rs 2,500 / night"). */
   subheading?: string;
   /** The city's / area's SEO text, under the results. */
@@ -64,8 +68,11 @@ export default function PropertiesListing({
   areas = [],
   initialProperties,
   initialTotalPages,
+  total = 0,
+  page: startPage = 1,
   heading,
   subheading,
+  intro,
   richDescription,
   sidebar,
   extras,
@@ -91,7 +98,7 @@ export default function PropertiesListing({
   const [properties, setProperties] = useState<Property[]>(restored?.properties ?? initialProperties ?? []);
   const [loading, setLoading] = useState(!restored && !initialProperties?.length);
   const [error, setError] = useState<string | null>(null);
-  const [currentPage, setCurrentPage] = useState(restored?.page ?? 1);
+  const [currentPage, setCurrentPage] = useState(restored?.page ?? startPage);
   const [totalPages, setTotalPages] = useState(restored?.totalPages ?? initialTotalPages ?? 1);
   const [isFetchingMore, setIsFetchingMore] = useState(false);
   const [showAllAreas, setShowAllAreas] = useState(false);
@@ -187,6 +194,7 @@ export default function PropertiesListing({
     const now = new Set(amenities);
     if (now.has(value)) now.delete(value);
     else now.add(value);
+    params.delete('page');
     if (now.size) params.set('amenities', [...now].join(','));
     else params.delete('amenities');
     const qs = params.toString();
@@ -195,7 +203,10 @@ export default function PropertiesListing({
   const clearFilters = () => router.push(window.location.pathname);
 
   const sortedAreas = [...areas].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, undefined, { numeric: true }));
-  const visibleAreas = showAllAreas ? sortedAreas : sortedAreas.slice(0, AREA_CHIPS);
+  const otherCount = city ? Math.max(0, total - areas.reduce((n, a) => n + a.count, 0)) : 0;
+  const pagePath = archivePath(city, areaSlug);
+  const pageHref = (p: number) => (p > 1 ? `${pagePath}?page=${p}` : pagePath);
+  const pageCount = initialTotalPages ?? 1;
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -211,7 +222,8 @@ export default function PropertiesListing({
                 <h1 className="font-display text-[23px] font-semibold leading-[1.15] text-ink sm:text-[32px]">
                   {heading || `Guest Houses in ${cityName || 'Pakistan'}`}
                 </h1>
-                {subheading && <p className="mt-1.5 text-[14px] text-slate-500">{subheading}</p>}
+                {subheading && <p className="mt-1.5 text-[14px] text-slate-500">{subheading}{startPage > 1 ? ` · page ${startPage}` : ''}</p>}
+                {intro && <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-slate-600">{intro}</p>}
               </div>
 
               {/* The city's areas — real links, so search engines follow them. */}
@@ -225,12 +237,19 @@ export default function PropertiesListing({
                       All of {cityName}
                     </Link>
                   )}
-                  {visibleAreas.map((a) => (
-                    <Link key={a.id || a.slug} href={archivePath(city, a.slug)} className={chipClass(a.slug === areaSlug)} aria-current={a.slug === areaSlug ? 'page' : undefined}>
+                  {/* All of them are in the page; the ones past the first few are only hidden until asked for. */}
+                  {sortedAreas.map((a, i) => (
+                    <Link key={a.id || a.slug} href={archivePath(city, a.slug)} className={chipClass(a.slug === areaSlug, !showAllAreas && i >= AREA_CHIPS && a.slug !== areaSlug ? 'hidden' : undefined)} aria-current={a.slug === areaSlug ? 'page' : undefined}>
                       {toTitleCase(a.name)}
                       {a.count > 0 && <span className={cn('text-[12px] tabular-nums', a.slug === areaSlug ? 'opacity-70' : 'text-slate-400')}>{a.count}</span>}
                     </Link>
                   ))}
+                  {/* Guest houses whose address names no area we list: with these the numbers add up to the city's total. */}
+                  {!areaSlug && otherCount > 0 && (
+                    <span className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap px-1.5 text-[12.5px] text-slate-500">
+                      Other areas <span className="tabular-nums text-slate-400">{otherCount}</span>
+                    </span>
+                  )}
                   {sortedAreas.length > AREA_CHIPS && (
                     <button
                       type="button"
@@ -305,6 +324,26 @@ export default function PropertiesListing({
                           )}
                         </Button>
                       </div>
+                    )}
+                    {/* Real links to every page, so search engines (and readers) reach all the guest houses. */}
+                    {!hasFilters && pageCount > 1 && (
+                      <nav aria-label="Pages of results" className="flex flex-wrap items-center justify-center gap-1.5">
+                        {startPage > 1 && (
+                          <Link href={pageHref(startPage - 1)} rel="prev" prefetch={false} className={chipClass(false)}>
+                            Previous
+                          </Link>
+                        )}
+                        {Array.from({ length: pageCount }, (_, i) => i + 1).map((p) => (
+                          <Link key={p} href={pageHref(p)} prefetch={false} aria-label={`Page ${p}`} aria-current={p === startPage ? 'page' : undefined} className={chipClass(p === startPage, 'min-w-9 justify-center')}>
+                            {p}
+                          </Link>
+                        ))}
+                        {startPage < pageCount && (
+                          <Link href={pageHref(startPage + 1)} rel="next" prefetch={false} className={chipClass(false)}>
+                            Next
+                          </Link>
+                        )}
+                      </nav>
                     )}
                     <AdZone page="archive" at="bottom" />
                   </div>

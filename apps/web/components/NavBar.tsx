@@ -223,8 +223,7 @@ const Navbar = () => {
           <Button asChild size="sm" className="btn-shape h-10 gap-1.5 rounded-lg bg-saffron px-4 text-[13.5px] font-bold text-ink shadow-[0_6px_18px_-8px_var(--saffron)] hover:bg-saffron/90">
             <Link href={addPropertyHref}>
               <Plus className="h-4 w-4" strokeWidth={2.6} />
-              <span className="lg:hidden">List yours</span>
-              <span className="hidden lg:inline">List your guest house</span>
+              List your guest house
             </Link>
           </Button>
         </div>

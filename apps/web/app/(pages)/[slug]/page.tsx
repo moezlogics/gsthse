@@ -56,7 +56,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: { absolute: title },
     description,
-    ...(page.keywords?.length ? { keywords: page.keywords } : {}),
     alternates: { canonical },
     openGraph: { title, description, url: canonical, type: 'article', siteName: settings.siteName || 'GuestHouse.com.pk', locale: 'en_PK', images: [{ url: image }] },
     twitter: { card: 'summary_large_image', title, description, images: [image] },

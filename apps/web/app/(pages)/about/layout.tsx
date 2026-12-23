@@ -17,7 +17,6 @@ export async function generateMetadata(): Promise<Metadata> {
     description:
       "GuestHouse.com.pk lets you see free dates and nightly prices of guest houses across Pakistan and book online; the owner confirms and you pay them directly.",
     path: "/about",
-    keywords: ["guest house directory pakistan", "book guest house pakistan", "guest houses pakistan"],
   });
 }
 

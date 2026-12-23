@@ -9,7 +9,11 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_BASE_URL || 'https://guesthouse
 export interface SitemapData {
   listings: { slug: string; lastmod: string; image?: string; title?: string }[];
   blogs: { slug: string; lastmod: string; image?: string; title?: string }[];
-  /** `/guest-houses/<city>[/<area>]` with at least one guest house. */
+  /** The Static Pages CMS: when each was last edited. */
+  pages?: { slug: string; lastmod: string }[];
+  /** When the owner plans last changed. */
+  plansLastmod?: string;
+  /** `/guest-houses/<city>[/<area>]` with enough on it to be indexed. */
   archives: { path: string; count: number; lastmod: string; depth: number }[];
 }
 
@@ -21,6 +25,9 @@ export async function getSitemapData(): Promise<SitemapData> {
   if (!res.ok) throw new Error(`sitemap-data ${res.status}`);
   return res.json();
 }
+
+/** The latest of some dates (YYYY-MM-DD), or undefined when there are none. */
+export const latest = (dates: (string | undefined)[]) => dates.filter((d): d is string => !!d).sort().pop();
 
 const esc = (s: string) => s.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]!);
 

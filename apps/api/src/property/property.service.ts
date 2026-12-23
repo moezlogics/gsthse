@@ -475,7 +475,7 @@ export class PropertyService {
             // A listing in a hidden area (an emptied-out entry) brings the area back.
             if (saved.area) {
               this.areaModel.collection
-                .updateOne({ _id: new Types.ObjectId(String(saved.area)), hidden: true }, { $unset: { hidden: '', hiddenReason: '' } })
+                .updateOne({ _id: new Types.ObjectId(String(saved.area)), hidden: true, areaSlug: { $ne: 'other-areas' } }, { $unset: { hidden: '', hiddenReason: '' } })
                 .catch(() => undefined);
             }
 
@@ -650,6 +650,28 @@ export class PropertyService {
        */
       static readonly PUBLIC_OWNER_FIELDS = 'name companyName avatarUrl';
 
+      /** Ids as stored: some rows hold an ObjectId, others the same id as a plain string. */
+      private static bothIdForms(ids: unknown[]): any[] {
+        return ids.flatMap((id) => [new Types.ObjectId(String(id)), String(id)]);
+      }
+
+      /** The city asked for: its id, else the one whose name or slug it is (one letter apart when none matches: "Faislabad"). */
+      private async cityIdsFor(cityId?: string, cityName?: string): Promise<string[]> {
+        if (cityId && this.isValidObjectId(cityId)) return [String(cityId)];
+        const norm = (v: unknown) => String(v ?? '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+        const wanted = norm(cityName);
+        if (!wanted) return [];
+        const cities = await this.cityModel.collection.find({}, { projection: { name: 1 } }).toArray();
+        const exact = cities.filter((c: any) => norm(c.name) === wanted);
+        const close = (a: string, b: string) => {
+          if (Math.abs(a.length - b.length) > 1 || Math.min(a.length, b.length) < 6) return false;
+          let i = 0;
+          while (i < a.length && a[i] === b[i]) i++;
+          return a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1);
+        };
+        return (exact.length ? exact : cities.filter((c: any) => close(norm(c.name), wanted))).map((c: any) => String(c._id));
+      }
+
       private async findAllApprovedImpl(filters?: any) {
         try {
           const query: any = { status: 'approved' };
@@ -703,28 +725,13 @@ export class PropertyService {
               return { properties: [], total: 0, page: filters?.page || 1, limit: filters?.limit || 12, totalPages: 0 };
             }
             
-            // Try to find the area name to also search by string as fallback
-            const areaDoc = await this.areaModel.findById(filters.areaId).select('name').lean();
-            
-            // Handle both string and ObjectId for area field to be resilient
-            const areaOrConditions: any[] = [
-              { area: filters.areaId }
-            ];
-            
-            try {
-               areaOrConditions.push({ area: new Types.ObjectId(filters.areaId) });
-            } catch (e) {
-               // Ignore if conversion fails, though isValidObjectId should have caught it
-            }
-            
-            if (areaDoc && areaDoc.name) {
-                // Escape regex special characters
-                const escapedName = areaDoc.name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-                const areaNameRegex = new RegExp(`${escapedName}`, 'i');
-                areaOrConditions.push({ location: areaNameRegex });
-                areaOrConditions.push({ title: areaNameRegex });
-            }
-            
+            // Exactly this area and the duplicates merged into it, by reference. (The area's name
+            // used to be looked for in addresses too: "Gulberg Town, Karachi" came up under Gulberg, Lahore.)
+            const merged = await this.areaModel.collection
+                .find({ mergedInto: { $in: [new Types.ObjectId(filters.areaId), filters.areaId] } } as any, { projection: { _id: 1 } })
+                .toArray();
+            const areaOrConditions: any[] = [{ area: { $in: PropertyService.bothIdForms([filters.areaId, ...merged.map((a: any) => a._id)]) } }];
+
             if (query.$or) {
               // If we already have a search $or, we need to combine them with $and
               const searchOr = query.$or;
@@ -737,53 +744,15 @@ export class PropertyService {
               query.$or = areaOrConditions;
             }
           } else if (filters?.cityId || filters?.cityName) {
+            // The city's own areas -> their listings, by reference only: an address or a title that
+            // mentions another city ("Lahore Guest House - Kalam Swat") does not put a listing there.
             const cityOrConditions: any[] = [];
-
-            // 1. Relational match: the city's areas -> their listings.
-            //
-            // Most areas on the live site store `city` as a plain string, which
-            // a Mongoose (cast) query never matches — a city filtered by id
-            // alone found 7 of Lahore's 187 listings and none at all for most
-            // cities, so a list came up empty until an area was picked. The
-            // raw collection matches both forms. With only a name (or slug),
-            // the city is looked up by it first.
-            const cityIds: string[] = [];
-            if (filters.cityId && this.isValidObjectId(filters.cityId)) cityIds.push(String(filters.cityId));
-            if (filters.cityName) {
-                const wanted = String(filters.cityName).trim().toLowerCase().replace(/[-_]+/g, ' ');
-                const cities = await this.cityModel.collection.find({}, { projection: { name: 1 } }).toArray();
-                // One letter apart counts too: the site's "Faislabad" is the "Faisalabad" people type.
-                const close = (a: string, b: string) => {
-                    if (a === b) return true;
-                    if (Math.abs(a.length - b.length) > 1 || Math.min(a.length, b.length) < 6) return false;
-                    let i = 0;
-                    while (i < a.length && a[i] === b[i]) i++;
-                    return a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1);
-                };
-                for (const c of cities as any[]) {
-                    const n = String(c.name ?? '').trim().toLowerCase().replace(/[-_]+/g, ' ');
-                    if (n && close(n, wanted) && !cityIds.includes(String(c._id))) cityIds.push(String(c._id));
-                }
-            }
+            const cityIds = await this.cityIdsFor(filters.cityId, filters.cityName);
             if (cityIds.length) {
                 const areas = await this.areaModel.collection
-                    .find({ city: { $in: cityIds.flatMap((id) => [new Types.ObjectId(id), id]) } }, { projection: { _id: 1 } })
+                    .find({ city: { $in: PropertyService.bothIdForms(cityIds) } } as any, { projection: { _id: 1 } })
                     .toArray();
-                const areaIds = areas.map((a: any) => a._id);
-                if (areaIds.length > 0) {
-                    cityOrConditions.push({ area: { $in: areaIds } });
-                    // Also include string versions of areaIds for resilience
-                    cityOrConditions.push({ area: { $in: areaIds.map((id: any) => id.toString()) } });
-                }
-            }
-
-            // 2. String match via cityName
-            if (filters.cityName) {
-                 // Case-insensitive match for city string field
-                 const cityRegex = new RegExp(PropertyService.escapeRegex(String(filters.cityName).replace(/-/g, ' ')).replace(/ /g, '[ -]'), 'i');
-                 cityOrConditions.push({ city: cityRegex });
-                 cityOrConditions.push({ location: cityRegex });
-                 cityOrConditions.push({ title: cityRegex });
+                if (areas.length > 0) cityOrConditions.push({ area: { $in: PropertyService.bothIdForms(areas.map((a: any) => a._id)) } });
             }
 
             if (cityOrConditions.length > 0) {
@@ -797,8 +766,8 @@ export class PropertyService {
                 } else {
                     query.$or = cityOrConditions;
                 }
-            } else if (filters.cityId) {
-                 // If cityId was provided but no areas found and no cityName provided, return empty
+            } else {
+                 // No such city, or a city without areas: nothing is listed there.
                  return { properties: [], total: 0, page: filters?.page || 1, limit: filters?.limit || 12, totalPages: 0 };
             }
           }
@@ -903,7 +872,8 @@ export class PropertyService {
             this.propertyModel.find(query)
               // Featured first, then newest. Rows written before the field
               // existed have no value, which sorts with the unfeatured.
-              .sort({ isFeatured: -1, createdAt: -1 })
+              // _id settles ties (imported rows share a createdAt), or pages would repeat and skip listings.
+              .sort({ isFeatured: -1, createdAt: -1, _id: -1 })
               .skip(skip)
               .limit(limit)
               /*
@@ -1776,7 +1746,7 @@ export class PropertyService {
             area: dto.area,
             title: dto.title,
             location: dto.location,
-            bedrooms: Number(dto.bedrooms) || 1,
+            bedrooms: Number(dto.bedrooms) || 0, // 0 = not stated
             bathrooms: Number(dto.bathrooms) || 0,
             price: Number(dto.price),
             maxGuests: Number(dto.maxGuests) || 0,
@@ -2037,9 +2007,15 @@ export class PropertyService {
 
       private async getLocationStatsImpl(city: string, listingType?: string, propertyType?: string): Promise<any> {
         try {
-            const cityRegex = new RegExp(`${city}`, 'i');
+            // The same listings the city's page counts: this city's areas by reference, and still on the market.
+            const cityIds = await this.cityIdsFor(undefined, city);
+            const cityAreas = await this.areaModel.collection.find({ city: { $in: PropertyService.bothIdForms(cityIds) } } as any, { projection: { _id: 1 } }).toArray();
             
-            const matchStage: any = { status: 'approved' };
+            const matchStage: any = {
+                status: 'approved',
+                area: { $in: PropertyService.bothIdForms(cityAreas.map((a: any) => a._id)) },
+                $or: [{ availability: { $ne: 'rented' } }, { availabilityChangedAt: { $gt: await this.graceCutoff() } }],
+            };
             if (listingType) {
                 matchStage.listingType = listingType;
             }
@@ -2071,43 +2047,6 @@ export class PropertyService {
                 },
                 { $unwind: { path: '$areaDetails', preserveNullAndEmptyArrays: true } },
                 {
-                    $addFields: {
-                        cityIdObj: {
-                            $cond: {
-                                if: { $eq: [{ $type: '$areaDetails.city' }, 'string'] },
-                                then: { $toObjectId: '$areaDetails.city' },
-                                else: '$areaDetails.city'
-                            }
-                        }
-                    }
-                },
-                {
-                    $lookup: {
-                        from: 'cities',
-                        localField: 'cityIdObj',
-                        foreignField: '_id',
-                        as: 'cityDetails'
-                    }
-                },
-                { $unwind: { path: '$cityDetails', preserveNullAndEmptyArrays: true } },
-                {
-                    $addFields: {
-                        computedCityName: {
-                            $ifNull: ['$cityDetails.name', '$city']
-                        }
-                    }
-                },
-                {
-                    $match: {
-                        $or: [
-                            { computedCityName: cityRegex },
-                            { location: cityRegex },
-                            { title: cityRegex }
-                        ]
-                    }
-                },
-
-                {
                     $facet: {
                         locations: [
                             { 
@@ -2117,7 +2056,8 @@ export class PropertyService {
                                         $ne: null,
                                         $nin: ['balcony', 'kitchen', 'furnished', 'laundry', 'parking', 'garage', 'swimming pool', 'garden']
                                     },
-                                    'cityDetails.name': cityRegex
+                                    // Hidden: listings whose address names no known area (counted in the total only).
+                                    'areaDetails.hidden': { $ne: true }
                                 } 
                             },
 

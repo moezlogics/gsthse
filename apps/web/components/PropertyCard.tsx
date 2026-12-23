@@ -20,7 +20,7 @@ import { listingPath } from '@/lib/search';
  *     one; from 640px up it stacks into a grid card.
  *   layout="stack" (swipe rows, carousels): always the grid card.
  *
- * The whole card is one real <Link>; owner numbers stay off the card until
+ * The name is a real <Link> that covers the whole card; owner numbers stay off the card until
  * a booking is confirmed.
  */
 
@@ -120,8 +120,6 @@ const PropertyCard = ({ property, layout = 'stack', className, priority }: Prope
         className,
       )}
     >
-      <Link href={href} className="absolute inset-0 z-10 rounded-[20px]" aria-label={property.name} />
-
       {/* ── Photo ── */}
       <div
         className={cn(
@@ -194,7 +192,10 @@ const PropertyCard = ({ property, layout = 'stack', className, priority }: Prope
               responsive ? 'text-[14.5px] sm:text-[15.5px]' : 'text-[15.5px]',
             )}
           >
-            {property.name}
+            {/* The link's text is the guest house's name; its ::after stretches over the whole card. */}
+            <Link href={href} className="after:absolute after:inset-0 after:z-10 after:rounded-[20px] after:content-['']">
+              {property.name}
+            </Link>
           </h3>
           {property.ownerVerified && <VerifiedBadge icon className="mt-0.5 shrink-0" />}
         </div>

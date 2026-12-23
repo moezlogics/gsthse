@@ -1,4 +1,5 @@
 import { Property } from '../data';
+import { OTHER_AREAS } from '../search';
 
 // Backend property type (from API response)
 export interface BackendProperty {
@@ -122,9 +123,10 @@ export function mapBackendToFrontendProperty(backend: BackendProperty): Property
     citySlug = toSlug(cityName);
   }
 
-  // Extract area name and slug
-  const areaName = (backend.area && typeof backend.area === 'object') ? backend.area.name : '';
-  const areaSlug = (backend.area && typeof backend.area === 'object') ? backend.area.areaSlug : '';
+  // Extract area name and slug (none for the city's hidden catch-all: the address says where it is)
+  const area = backend.area && typeof backend.area === 'object' && backend.area.areaSlug !== OTHER_AREAS ? backend.area : null;
+  const areaName = area?.name ?? '';
+  const areaSlug = area?.areaSlug ?? '';
 
   // Convert image URL to full URL if it's a relative path
   const getImageUrl = (url?: string | null): string => {

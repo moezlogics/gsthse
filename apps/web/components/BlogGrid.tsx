@@ -32,6 +32,9 @@ interface BlogGridProps {
    * category as a grid; absent = show the grouped index.
    */
   initialCategory?: string;
+  /** The published posts and categories, read on the server so the articles arrive with the page. Null = could not be read: loaded here. */
+  initialBlogs?: Blog[] | null;
+  initialCategories?: CategoryRef[];
 }
 
 interface CategoryRef {
@@ -107,14 +110,15 @@ function BlogCard({ post, index = 0 }: { post: BlogPost; index?: number }) {
   );
 }
 
-const BlogGrid = ({ initialCategory }: BlogGridProps) => {
-  const [blogs, setBlogs] = useState<BlogPost[]>([]);
-  const [categories, setCategories] = useState<CategoryRef[]>([]);
-  const [loading, setLoading] = useState(true);
+const BlogGrid = ({ initialCategory, initialBlogs, initialCategories }: BlogGridProps) => {
+  const [blogs, setBlogs] = useState<BlogPost[]>(() => transformBlogsToPosts(initialBlogs ?? []));
+  const [categories, setCategories] = useState<CategoryRef[]>(initialCategories ?? []);
+  const [loading, setLoading] = useState(!initialBlogs);
   const [error, setError] = useState<string | null>(null);
   const [visiblePosts, setVisiblePosts] = useState(PAGE_SIZE);
 
   useEffect(() => {
+    if (initialBlogs) return;
     const load = async () => {
       try {
         setLoading(true);
@@ -148,7 +152,7 @@ const BlogGrid = ({ initialCategory }: BlogGridProps) => {
     };
 
     void load();
-  }, []);
+  }, [initialBlogs]);
 
   useEffect(() => {
     setVisiblePosts(PAGE_SIZE);
@@ -316,7 +320,7 @@ const BlogGrid = ({ initialCategory }: BlogGridProps) => {
         ) : (
           /* ── The index: newest first, then a row per section ── */
           <div className="space-y-12">
-            <div>
+            {blogs.length > 0 && <div>
               <h2 className="mb-4 text-lg font-bold text-foreground">
                 Latest articles
               </h2>
@@ -325,7 +329,7 @@ const BlogGrid = ({ initialCategory }: BlogGridProps) => {
                   <BlogCard key={post.id} post={post} index={index} />
                 ))}
               </div>
-            </div>
+            </div>}
 
             {sections.map((section) => (
               <div key={section.name}>

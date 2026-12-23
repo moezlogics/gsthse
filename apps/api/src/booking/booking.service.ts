@@ -77,7 +77,7 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
   /** A listing guests may book: approved, online booking on. */
   private async bookable(propertyId: unknown) {
     if (!Types.ObjectId.isValid(String(propertyId))) throw new NotFoundException('Guest house not found.');
-    const p: any = await this.properties.findById(propertyId).populate({ path: 'area', select: 'name city', populate: { path: 'city', select: 'name' } }).lean().exec();
+    const p: any = await this.properties.findById(propertyId).populate({ path: 'area', select: 'name areaSlug city', populate: { path: 'city', select: 'name' } }).lean().exec();
     if (!p || p.status !== 'approved') throw new NotFoundException('This guest house is not taking bookings.');
     if (p.bookingEnabled === false) throw new BadRequestException('This guest house is not taking online bookings right now.');
     // Commission long overdue pauses the owner's online bookings until it is paid.
@@ -197,7 +197,7 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
           propertyTitle: p.title,
           propertySlug: p.slug,
           cityName: this.cityOf(p),
-          areaName: String(p.area?.name ?? ''),
+          areaName: p.area?.areaSlug === 'other-areas' ? '' : String(p.area?.name ?? ''),
           coverImage: p.mainPhotoUrl || '',
           owner: p.owner,
           user: oid(user.userId),
@@ -479,7 +479,7 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
   async createManual(actor: Actor, dto: any) {
     const p: any = await this.assertManages(actor, String(dto.propertyId ?? ''));
     if (!isDate(dto.checkIn) || !isDate(dto.checkOut) || diffDays(dto.checkIn, dto.checkOut) < 1 || diffDays(dto.checkIn, dto.checkOut) > 90) throw new BadRequestException('Please choose check-in and check-out dates.');
-    const full: any = await this.properties.findById(p._id).populate({ path: 'area', select: 'name city', populate: { path: 'city', select: 'name' } }).lean().exec();
+    const full: any = await this.properties.findById(p._id).populate({ path: 'area', select: 'name areaSlug city', populate: { path: 'city', select: 'name' } }).lean().exec();
     const q = await this.availability.quote(full, dto.checkIn, dto.checkOut);
     if (!q.available) throw new BadRequestException(`${fmt(q.blockedOn!.date)} is not free.`);
     const total = dto.total !== undefined && dto.total !== '' ? Math.max(0, Math.round(Number(dto.total) || 0)) : q.total;
@@ -491,7 +491,7 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
       propertyTitle: full.title,
       propertySlug: full.slug,
       cityName: this.cityOf(full),
-      areaName: String(full.area?.name ?? ''),
+      areaName: full.area?.areaSlug === 'other-areas' ? '' : String(full.area?.name ?? ''),
       coverImage: full.mainPhotoUrl || '',
       owner: full.owner,
       guestName: String(dto.guestName ?? '').trim().slice(0, 80) || 'Guest',

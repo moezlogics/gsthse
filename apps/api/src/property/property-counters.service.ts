@@ -143,6 +143,8 @@ export class PropertyCountersService implements OnModuleDestroy {
         updateOne: {
           filter: { _id: new Types.ObjectId(id) },
           update: { $inc: increments },
+          // A view is not an edit: updatedAt is what the sitemaps give Google as lastmod.
+          timestamps: false,
         },
       }));
 

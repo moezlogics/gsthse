@@ -54,6 +54,8 @@ const BRAND = 'GuestHouse.com.pk';
 const listOf = (items) => (items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
 
 const CITY_CONTENT = require('./content/cities');
+/** Written by hand in apps/api/src/setup/city-guides-*.ts and loaded by the API: never touched here. */
+const GUIDED = new Set(['islamabad', 'lahore', 'karachi', 'rawalpindi', 'murree', 'hunza', 'skardu', 'swat', 'naran', 'peshawar', 'multan', 'faisalabad']);
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const citySlugOf = (name) => String(name).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -137,6 +139,7 @@ const isGeneric = (v) => /<p>(Looking for a place to stay in|Compare guest house
 
   let cityFields = 0;
   for (const city of cities) {
+    if (GUIDED.has(String(city.name).trim().toLowerCase())) continue;
     const set = {};
     const slugs = new Map(areas.filter((a) => String(a.city) === String(city._id) && a.areaSlug && !a.hidden).map((a) => [a.areaSlug, a.name]));
     for (const [k, v] of Object.entries(cityText(city, topAreas(city._id), slugs))) if (OVERWRITE || empty(city[k]) || isGeneric(city[k])) set[k] = v;

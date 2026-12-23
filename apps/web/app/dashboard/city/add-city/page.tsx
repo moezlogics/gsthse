@@ -25,6 +25,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { ImageField } from "@/components/media";
 
@@ -58,6 +59,7 @@ const formSchema = z.object({
   rentMetaTitle: z.string().optional(),
   rentMetaDescription: z.string().optional(),
   rentContent: z.string().optional(),
+  rentFaq: z.string().optional(),
   thumbnail: z.string().optional(),
   typeContents: z
     .array(
@@ -88,6 +90,7 @@ export default function AddCityPage() {
       rentMetaTitle: "",
       rentMetaDescription: "",
       rentContent: "",
+      rentFaq: "",
       thumbnail: "",
       typeContents: [],
     },
@@ -165,6 +168,7 @@ export default function AddCityPage() {
         payload.rentMetaDescription = values.rentMetaDescription.trim();
       if (values.rentContent?.trim())
         payload.rentContent = values.rentContent.trim();
+      if (values.rentFaq?.trim()) payload.rentFaq = values.rentFaq.trim();
       if (values.thumbnail?.trim()) payload.thumbnail = values.thumbnail.trim();
       if (values.typeContents && values.typeContents.length > 0) {
         payload.typeContents = values.typeContents;
@@ -424,6 +428,29 @@ export default function AddCityPage() {
                             onChange={field.onChange}
                           />
                         </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="rentFaq"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-primary font-medium">
+                          Guest houses page — Questions and answers
+                        </FormLabel>
+                        <FormControl>
+                          <Textarea
+                            rows={12}
+                            placeholder={"Q: Which area is closest to the airport?\nA: Your answer.\n\nQ: Next question?\nA: Its answer."}
+                            {...field}
+                            value={field.value || ""}
+                          />
+                        </FormControl>
+                        <p className="text-xs text-muted-foreground">
+                          One question per block: a line starting with Q:, then a line starting with A:, then an empty line. The price question is added by itself.
+                        </p>
                         <FormMessage />
                       </FormItem>
                     )}

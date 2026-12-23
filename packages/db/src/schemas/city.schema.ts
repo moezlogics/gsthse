@@ -37,6 +37,10 @@ export class City {
   @Prop({ trim: true })
   rentContent?: string; // Rich Text for Rent
 
+  /** The city page's own questions: "Q: ..." and "A: ..." lines, a blank line between pairs. */
+  @Prop({ trim: true })
+  rentFaq?: string;
+
   @Prop({
     type: [{
       propertyType: { type: String, required: true },

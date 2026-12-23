@@ -19,6 +19,7 @@ export interface CreateCityData {
   canonicalUrl?: string;
   description?: string;
   rentContent?: string;
+  rentFaq?: string;
   thumbnail?: string;
   typeContents?: TypeContent[];
 }
@@ -34,6 +35,7 @@ export interface UpdateCityData {
   canonicalUrl?: string;
   description?: string;
   rentContent?: string;
+  rentFaq?: string;
   thumbnail?: string;
   typeContents?: TypeContent[];
 }

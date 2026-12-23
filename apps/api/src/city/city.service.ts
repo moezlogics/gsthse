@@ -83,6 +83,7 @@ export class CityService {
             if (createCityDto.rentMetaDescription)cityData.rentMetaDescription= createCityDto.rentMetaDescription;
             if (createCityDto.description)        cityData.description        = createCityDto.description;
             if (createCityDto.rentContent)        cityData.rentContent        = createCityDto.rentContent;
+            if (createCityDto.rentFaq)            cityData.rentFaq            = createCityDto.rentFaq;
             if (createCityDto.thumbnail)          cityData.thumbnail          = createCityDto.thumbnail;
             if (CityService.marla(createCityDto.marlaSqft)) cityData.marlaSqft = CityService.marla(createCityDto.marlaSqft);
             if (createCityDto.typeContents)       cityData.typeContents       = createCityDto.typeContents;
@@ -202,6 +203,7 @@ export class CityService {
             if (updateCityDto.rentMetaDescription !== undefined) updateData.rentMetaDescription= updateCityDto.rentMetaDescription;
             if (updateCityDto.description         !== undefined) updateData.description        = updateCityDto.description;
             if (updateCityDto.rentContent         !== undefined) updateData.rentContent        = updateCityDto.rentContent;
+            if (updateCityDto.rentFaq             !== undefined) updateData.rentFaq            = updateCityDto.rentFaq;
             if (updateCityDto.thumbnail           !== undefined) updateData.thumbnail          = updateCityDto.thumbnail;
             if (updateCityDto.marlaSqft           !== undefined) updateData.marlaSqft          = CityService.marla(updateCityDto.marlaSqft) || 225;
             if (updateCityDto.typeContents        !== undefined) updateData.typeContents       = updateCityDto.typeContents;

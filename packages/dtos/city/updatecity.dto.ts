@@ -64,6 +64,10 @@ export class UpdateCityDto {
 
     @IsOptional()
     @IsString()
+    rentFaq?: string;
+
+    @IsOptional()
+    @IsString()
     thumbnail?: string;
 
     /** Square feet in one marla in this city: 225, 250 or 272.25. */

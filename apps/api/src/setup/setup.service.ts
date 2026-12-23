@@ -5,6 +5,8 @@ import { Package } from '@rent-ghar/db/schemas/package.schema';
 import { Page } from '@rent-ghar/db/schemas/page.schema';
 import { RevalidateService } from '../revalidate/revalidate.service';
 import { PLAN_BENEFITS, STATIC_PAGES } from './setup-content';
+import { CITY_GUIDES_A, type CityGuide } from './city-guides-a';
+import { CITY_GUIDES_B } from './city-guides-b';
 
 /*
  * One-time data changes that ship with a release and run by themselves after
@@ -24,6 +26,10 @@ import { PLAN_BENEFITS, STATIC_PAGES } from './setup-content';
  *   plans-v4-profile the public profile page becomes a plan benefit: on for
  *                    paid plans, off for Free (packages that already have the
  *                    switch set are left alone).
+ *   city-guides-v1   the main cities' own guide and questions, in place of
+ *                    the old generated text. A city whose text an admin has
+ *                    rewritten is left alone; what was replaced is kept in
+ *                    this job's record in `datamigrations`.
  */
 @Injectable()
 export class SetupService implements OnApplicationBootstrap {
@@ -79,6 +85,7 @@ export class SetupService implements OnApplicationBootstrap {
     await this.job('plans-v4-profile', () => this.plansProfile());
     await this.job('static-pages-v2', () => this.staticPagesV2());
     await this.job('booking-plans-v1', () => this.bookingPlans());
+    await this.job('city-guides-v1', () => this.cityGuides());
   }
 
   /** The profile page as a plan benefit: on for the paid plans, off for Free — only where nobody has set it yet. */
@@ -173,6 +180,48 @@ export class SetupService implements OnApplicationBootstrap {
     const slugs = [...created, ...refreshed];
     void this.revalidate.revalidate({ tags: ['pages', ...slugs.map((s) => `page:slug:${s}`)], paths: slugs.map((s) => `/${s}`) });
     return { created, refreshed };
+  }
+
+  /** The text the old fill script wrote (its fixed closing line, or its generic opening). */
+  private static isGeneratedCityText(html: unknown): boolean {
+    const t = String(html ?? '');
+    return /Call or WhatsApp the guest house from its page to confirm the room, dates and total price/.test(t) || /<p>Looking for a place to stay in /.test(t);
+  }
+
+  private async cityGuides() {
+    const guides: Record<string, CityGuide> = { ...CITY_GUIDES_A, ...CITY_GUIDES_B };
+    const cities = this.connection.collection('cities');
+    const areas = this.connection.collection('areas');
+    const updated: string[] = [];
+    const kept: string[] = [];
+    const missing: string[] = [];
+    const replaced: Record<string, string> = {};
+    for (const [name, guide] of Object.entries(guides)) {
+      const city: any = await cities.findOne({ name: { $regex: new RegExp(`^${name}$`, 'i') } });
+      if (!city) {
+        missing.push(name);
+        continue;
+      }
+      const old = String(city.rentContent ?? '').trim();
+      const set: Record<string, unknown> = {};
+      if (!old || SetupService.isGeneratedCityText(old)) {
+        const own = await areas
+          .find({ city: { $in: [city._id, String(city._id)] }, hidden: { $ne: true }, mergedIntoSlug: { $in: [null, ''] } }, { projection: { areaSlug: 1 } })
+          .toArray();
+        const slugs = new Set(own.map((a: any) => a.areaSlug).filter(Boolean));
+        const citySlug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        set.rentContent = guide.html
+          .trim()
+          .replace(/\[\[([a-z0-9-]+)\|([^\]]+)\]\]/g, (_m, slug, words) => (slugs.has(slug) ? `<a href="/guest-houses/${citySlug}/${slug}">${words}</a>` : words));
+        if (old) replaced[name] = old;
+      }
+      if (!String(city.rentFaq ?? '').trim()) set.rentFaq = guide.faq.trim();
+      if (set.rentContent) updated.push(name);
+      else kept.push(name);
+      if (Object.keys(set).length) await cities.updateOne({ _id: city._id }, { $set: { ...set, updatedAt: new Date() } });
+    }
+    void this.revalidate.revalidate({ tags: ['cities'], paths: ['/guest-houses', ...updated.map((n) => `/guest-houses/${n.toLowerCase()}`)] });
+    return { updated, kept, missing, replaced };
   }
 
   /**

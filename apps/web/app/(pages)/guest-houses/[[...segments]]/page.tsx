@@ -1,6 +1,6 @@
 import PropertiesListing, { type AreaLink } from '@/components/PropertiesListing';
 import Breadcrumbs from '@/components/Breadcrumbs';
-import { ArchiveFaq, CityLinks, archiveFaq } from '@/components/archive/ArchiveBoxes';
+import { ArchiveFaq, CityLinks, archiveFaq, parseFaq } from '@/components/archive/ArchiveBoxes';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
@@ -256,7 +256,7 @@ export default async function GuestHousesArchive({ params }: PageProps) {
     ],
   };
 
-  const faq = archiveFaq({ place: w.place, cityName: w.cityName, total: initial.total, minPrice: initial.minPrice, topAreas: areaData ? [] : areas });
+  const faq = archiveFaq({ place: w.place, cityName: w.cityName, total: initial.total, minPrice: initial.minPrice, topAreas: areaData ? [] : areas, own: areaData ? [] : parseFaq(cityData?.rentFaq) });
 
   return (
     <>

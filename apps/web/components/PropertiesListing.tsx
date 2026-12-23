@@ -358,7 +358,7 @@ export default function PropertiesListing({
         <section className="border-t border-slate-200 bg-white py-6">
           <div className="container mx-auto px-3 sm:px-4">
             <div
-              className="prose prose-sm max-w-4xl text-muted-foreground prose-headings:text-foreground prose-a:text-primary"
+              className="prose max-w-3xl text-[15.5px] leading-relaxed text-muted-foreground prose-headings:text-foreground prose-a:text-primary"
               dangerouslySetInnerHTML={{ __html: richDescription }}
             />
           </div>

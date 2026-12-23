@@ -16,6 +16,17 @@ export interface FaqItem {
   a: string;
 }
 
+/** A city's own questions (city.rentFaq): "Q: ..." / "A: ..." blocks. */
+export function parseFaq(text?: string): FaqItem[] {
+  return String(text || '')
+    .replace(/\r/g, '')
+    .split(/\n(?=\s*Q:)/i)
+    .map((block) => /^\s*Q:\s*([\s\S]*?)\n\s*A:\s*([\s\S]*)$/i.exec(block))
+    .filter((m): m is RegExpExecArray => !!m)
+    .map((m) => ({ q: m[1]!.replace(/\s+/g, ' ').trim(), a: m[2]!.replace(/\s+/g, ' ').trim() }))
+    .filter((f) => f.q && f.a);
+}
+
 /** The questions for one archive, written from its own numbers. */
 export function archiveFaq({
   place,
@@ -23,12 +34,15 @@ export function archiveFaq({
   total,
   minPrice,
   topAreas,
+  own = [],
 }: {
   place: string;
   cityName?: string;
   total: number;
   minPrice: number;
   topAreas: AreaLink[];
+  /** The city's own questions; with these the page keeps only the live price question of the general ones. */
+  own?: FaqItem[];
 }): FaqItem[] {
   const rs = (n: number) => `Rs ${n.toLocaleString('en-PK')}`;
   const items: FaqItem[] = [];
@@ -38,10 +52,11 @@ export function archiveFaq({
       ? `Guest houses in ${place} on GuestHouse.com.pk start from ${rs(minPrice)} per night. The price depends on the area, the room and the season — each listing shows its own nightly rate, and the full total is shown before you book.`
       : `Each guest house in ${place} shows its own nightly rate on its page. Prices depend on the area, the room and the season, and the full total is shown before you book.`,
   });
+  if (own.length) return [...own, ...items];
   if (total > 0) {
     items.push({
       q: `How many guest houses are listed in ${place}?`,
-      a: `${total} guest ${total === 1 ? 'house is' : 'houses are'} listed in ${place} right now, each with photos, amenities, location and the owner's phone and WhatsApp number.`,
+      a: `${total} guest ${total === 1 ? 'house is' : 'houses are'} listed in ${place} right now, each with photos, amenities, its place on the map and a calendar of free dates.`,
     });
   }
   if (topAreas.length >= 2 && cityName) {
